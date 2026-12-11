@@ -3,53 +3,127 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>♟️ الشطرنج ضد الأنمي ⚔️ - الشطرنج يفوز</title>
+<title>🎬 اختر مشهدك</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  html,body{height:100%;background:#03050b;overflow:hidden;touch-action:none}
-  canvas{display:block;width:100vw;height:100vh}
-  #hint{position:fixed;left:0;right:0;bottom:14px;text-align:center;
-    font:600 11px/1 "Tahoma","Segoe UI",system-ui,sans-serif;letter-spacing:.3em;
-    color:#3a4a63;pointer-events:none;user-select:none;
-    animation:bl 2.4s ease-in-out infinite}
-  @keyframes bl{0%,100%{opacity:.2}50%{opacity:.85}}
+  html,body{height:100%;background:#03050b;overflow:hidden;touch-action:none;
+    font-family:"Tahoma","Segoe UI",sans-serif}
+  canvas{display:block;width:100vw;height:100vh;position:fixed;inset:0}
+
+  #menu{
+    position:fixed;inset:0;z-index:10;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 30%, rgba(10,21,36,0.78) 0%, rgba(3,5,11,0.94) 70%);
+    backdrop-filter:blur(3px);
+    transition:opacity .45s;
+  }
+  #menu.hidden{opacity:0;pointer-events:none}
+  #menu h1{
+    color:#fff;font-size:clamp(24px,5vw,48px);font-weight:900;
+    margin-bottom:10px;letter-spacing:-1px;
+    text-shadow:0 0 20px #4fd8ff, 0 0 45px #ffdd55;
+  }
+  #menu p{
+    color:#8fa5c2;font-size:clamp(11px,2vw,15px);
+    margin-bottom:clamp(24px,5vh,48px);letter-spacing:2.5px;
+  }
+  .cards{
+    display:flex;gap:clamp(16px,3vw,32px);flex-wrap:wrap;
+    justify-content:center;padding:0 20px;max-width:1000px;
+  }
+  .card{
+    cursor:pointer;border:none;border-radius:22px;
+    padding:clamp(20px,4vw,36px) clamp(24px,5vw,44px);
+    font-family:inherit;font-weight:900;color:#fff;
+    font-size:clamp(14px,2.2vw,18px);
+    min-width:clamp(210px,30vw,290px);
+    transition:transform .28s, box-shadow .28s;
+    display:flex;flex-direction:column;align-items:center;gap:14px;
+    position:relative;overflow:hidden;border:2px solid;
+  }
+  .card::before{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(120deg, rgba(255,255,255,0.12) 0%, transparent 60%);
+    opacity:0;transition:opacity .3s;
+  }
+  .card:hover::before{opacity:1}
+  .card:hover{transform:translateY(-6px) scale(1.03)}
+  .card.chess{
+    background:linear-gradient(135deg,#1a1f30,#2a1a3a);
+    border-color:#c58fff;box-shadow:0 0 30px rgba(197,143,255,0.35);
+  }
+  .card.chess:hover{box-shadow:0 0 55px rgba(197,143,255,0.75)}
+  .card.united{
+    background:linear-gradient(135deg,#2a0a0a,#1a0a0a);
+    border-color:#ff4444;box-shadow:0 0 30px rgba(255,68,68,0.35);
+  }
+  .card.united:hover{box-shadow:0 0 55px rgba(255,68,68,0.75)}
+  .card .emoji{font-size:clamp(32px,5vw,52px);line-height:1}
+  .card .title{letter-spacing:1px}
+
+  #backBtn{
+    position:fixed;top:16px;right:16px;z-index:20;
+    background:rgba(6,12,22,0.85);color:#fff;
+    border:2px solid #4fd8ff;border-radius:12px;
+    padding:10px 18px;font-family:inherit;font-weight:700;font-size:13px;
+    cursor:pointer;box-shadow:0 0 22px rgba(79,216,255,0.4);
+    transition:all .25s;display:none;
+  }
+  #backBtn.visible{display:block}
+  #backBtn:hover{background:#4fd8ff;color:#03050b;transform:scale(1.06)}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hint">انقر / المس لإعادة المشهد</div>
+
+<div id="menu">
+  <h1>🎬 اختر مشهدك</h1>
+  <p>اضغط على إحدى البطاقتين لبدء المشهد</p>
+  <div class="cards">
+    <button class="card chess" data-scene="chess">
+      <span class="emoji">♟️⚔️</span>
+      <span class="title">الشطرنج ضد الأنمي</span>
+    </button>
+    <button class="card united" data-scene="united">
+      <span class="emoji">⚽🦟</span>
+      <span class="title">اليونايتد ضد البعوضة</span>
+    </button>
+  </div>
+</div>
+
+<button id="backBtn">← القائمة</button>
+
 <script>
 "use strict";
 
-/* ==================== SETUP ==================== */
+/* ==================== GLOBAL SETUP ==================== */
 const cvs = document.getElementById('c');
 const ctx = cvs.getContext('2d');
-let W = 0, H = 0, DPR = 1, groundY = 0, SC = 1;
+const menuEl = document.getElementById('menu');
+const backBtn = document.getElementById('backBtn');
+
+let W = 0, H = 0, DPR = 1, SC = 1, groundY = 0;
 let stars = [];
+let T_global = 0;
 
 function resize(){
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   W = window.innerWidth; H = window.innerHeight;
-  cvs.width = Math.floor(W * DPR);
-  cvs.height = Math.floor(H * DPR);
-  cvs.style.width = W + 'px';
-  cvs.style.height = H + 'px';
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  groundY = H * 0.78;
-  SC = Math.max(0.42, Math.min(W / 1000, H / 720));
+  cvs.width = Math.floor(W*DPR); cvs.height = Math.floor(H*DPR);
+  cvs.style.width = W+'px'; cvs.style.height = H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  groundY = H*0.80;
+  SC = Math.max(0.42, Math.min(W/1000, H/720));
   makeStars();
 }
 function makeStars(){
   stars = [];
-  const n = Math.round(W * H / 16000);
-  for (let i = 0; i < n; i++){
+  const n = Math.round(W*H/18000);
+  for (let i=0;i<n;i++){
     stars.push({
-      x: Math.random() * W,
-      y: Math.random() * groundY * 0.95,
-      r: Math.random() * 1.4 + 0.2,
-      a: Math.random() * 0.5 + 0.1,
-      s: Math.random() * 2 + 0.3,
-      p: Math.random() * 6.28
+      x:Math.random()*W, y:Math.random()*groundY*0.9,
+      r:Math.random()*1.4+0.2, a:Math.random()*0.5+0.1,
+      s:Math.random()*2+0.3, p:Math.random()*6.28
     });
   }
 }
@@ -57,696 +131,117 @@ window.addEventListener('resize', resize);
 resize();
 
 /* ==================== MATH ==================== */
-const lerp = (a,b,t) => a + (b - a) * t;
-const clamp = (v,a,b) => v < a ? a : v > b ? b : v;
-const easeOut = t => 1 - Math.pow(1-t, 3);
+const lerp = (a,b,t) => a+(b-a)*t;
+const clamp = (v,a,b) => v<a?a:v>b?b:v;
+const easeOut = t => 1-Math.pow(1-t,3);
 const easeIn = t => t*t*t;
-const easeInOut = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
-const rnd = (a,b) => a + Math.random()*(b-a);
-const TAU = Math.PI * 2;
+const easeInOut = t => t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+const rnd = (a,b) => a+Math.random()*(b-a);
+const TAU = Math.PI*2;
 
-/* ==================== TEAMS ==================== */
-const chessTeam = [
-  { type:'king',   baseX:0.20, glow:'#ffd76a', body:'#fff8e0', x:0, y:0, aura:0, special:0, swing:0, rot:0, scale:1.0, name:'King' },
-  { type:'queen',  baseX:0.08, glow:'#c58fff', body:'#f0e0ff', x:0, y:0, aura:0, special:0, swing:0, rot:0, scale:0.95, name:'Queen' },
-  { type:'bishop', baseX:0.14, glow:'#5fc9c9', body:'#e0ffff', x:0, y:0, aura:0, special:0, swing:0, rot:0, scale:0.90, name:'Bishop' },
-  { type:'knight', baseX:0.30, glow:'#a8b8c8', body:'#e8eef5', x:0, y:0, aura:0, special:0, swing:0, rot:0, scale:0.90, name:'Knight' },
-  { type:'rook',   baseX:0.36, glow:'#ff9a5c', body:'#ffe8d6', x:0, y:0, aura:0, special:0, swing:0, rot:0, scale:0.95, name:'Rook' }
-];
-
-const animeTeam = [
-  { id:'a', baseX:0.68, glow:'#4fd8ff', body:'#061018', x:0, y:0, pose:'idle', aura:0, ball:0, rot:0, trail:[] },
-  { id:'b', baseX:0.76, glow:'#ff4f7f', body:'#1a0610', x:0, y:0, pose:'idle', aura:0, ball:0, rot:0, trail:[] },
-  { id:'c', baseX:0.60, glow:'#7fff7f', body:'#061a06', x:0, y:0, pose:'idle', aura:0, ball:0, rot:0, trail:[] }
-];
-
-/* ==================== STATE ==================== */
-let T = 0, last = performance.now();
-const LOOP = 32.0;
-let particles = [], rings = [], texts = [], pawns = [];
-let flash = 0, shake = 0, shakeX = 0, shakeY = 0;
-let shieldAmt = 0, queenBeam = 0, rookCharge = 0;
-let animeBeam = 0, chessBeam = 0, clash = 0;
-let kingScale = 0, orbitAmt = 0, boardAmt = 0, endFade = 0;
-let fired = {};
-
-function once(id, cond){
-  if (cond && !fired[id]) { fired[id] = true; return true; }
-  return false;
+/* ==================== SHARED HELPERS ==================== */
+function spawn(list,x,y,vx,vy,life,size,color,type){
+  if (list.length>520) return;
+  list.push({x,y,vx,vy,life,max:life,size,color,type:type||'spark'});
 }
-function spawn(x,y,vx,vy,life,size,color,type){
-  if (particles.length > 600) return;
-  particles.push({ x,y,vx,vy,life,max:life,size,color,type:type||'spark' });
+function addRing(list,x,y,r0,r1,color,width,life){
+  list.push({x,y,r:r0,r0,r1,color,width,life,max:life});
 }
-function addRing(x,y,r0,r1,color,width,life){
-  rings.push({ x,y,r:r0,r0,r1,color,width,life,max:life });
+function addText(list,str,x,y,size,color,rot,life){
+  list.push({str,x,y,size,color,rot:rot||0,t:0,life:life||1});
 }
-function addText(str,x,y,size,color,rot,life){
-  texts.push({ str,x,y,size,color,rot:rot||0,t:0,life:life||1 });
-}
-function resetScene(){
-  particles.length = 0; rings.length = 0; texts.length = 0; pawns.length = 0;
-  animeTeam.forEach(f => f.trail.length = 0);
-  fired = {}; flash = 0; shake = 0;
-  shieldAmt = 0; queenBeam = 0; rookCharge = 0;
-  animeBeam = 0; chessBeam = 0; clash = 0;
-  kingScale = 0; orbitAmt = 0; boardAmt = 0; endFade = 0;
-}
-document.addEventListener('pointerdown', () => { T = 0; resetScene(); });
-
-/* ==================== ANIME POSES ==================== */
-const AP = {
-  idle:  { head:[4,-118], eF:[18,-84], hF:[26,-66], eB:[-12,-84], hB:[-4,-66], kF:[12,-40], fF:[18,-2], kB:[-12,-40], fB:[-20,-2] },
-  dash:  { head:[14,-108], eF:[26,-80], hF:[40,-64], eB:[-24,-78], hB:[-38,-62], kF:[26,-38], fF:[40,-2], kB:[-26,-38], fB:[-44,-6] },
-  punch: { head:[10,-116], eF:[36,-96], hF:[74,-102], eB:[-14,-82], hB:[-2,-66], kF:[20,-38], fF:[30,-2], kB:[-18,-38], fB:[-34,-2] },
-  guard: { head:[0,-116], eF:[16,-92], hF:[16,-114], eB:[-10,-90], hB:[-4,-110], kF:[10,-38], fF:[16,-2], kB:[-12,-38], fB:[-24,-2] },
-  charge:{ head:[0,-116], eF:[22,-80], hF:[44,-62], eB:[-12,-80], hB:[30,-62], kF:[22,-38], fF:[30,-2], kB:[-22,-38], fB:[-36,-4] },
-  hurt:  { head:[-16,-110], eF:[8,-92], hF:[12,-118], eB:[-28,-88], hB:[-40,-108], kF:[16,-36], fF:[20,-2], kB:[-24,-36], fB:[-40,-8] },
-  jump:  { head:[4,-120], eF:[24,-92], hF:[32,-74], eB:[-16,-90], hB:[-8,-72], kF:[20,-56], fF:[30,-30], kB:[-16,-56], fB:[-26,-30] },
-  ult:   { head:[2,-116], eF:[30,-96], hF:[56,-80], eB:[-26,-94], hB:[44,-80], kF:[18,-38], fF:[26,-2], kB:[-20,-38], fB:[-34,-2] },
-  kneel: { head:[-8,-90], eF:[10,-64], hF:[18,-46], eB:[-22,-62], hB:[-32,-44], kF:[12,-30], fF:[16,-2], kB:[-16,-30], fB:[-32,-2] }
-};
-
-/* ==================== DRAW: KING ==================== */
-function drawKingPath(){
-  ctx.beginPath();
-  ctx.moveTo(-32,0);
-  ctx.quadraticCurveTo(-36,-14,-22,-18);
-  ctx.lineTo(-18,-52);
-  ctx.quadraticCurveTo(-28,-64,-15,-72);
-  ctx.lineTo(-21,-94);
-  ctx.lineTo(-10,-78);
-  ctx.lineTo(0,-104);
-  ctx.lineTo(10,-78);
-  ctx.lineTo(21,-94);
-  ctx.lineTo(15,-72);
-  ctx.quadraticCurveTo(28,-64,18,-52);
-  ctx.lineTo(22,-18);
-  ctx.quadraticCurveTo(36,-14,32,0);
-  ctx.quadraticCurveTo(0,12,-32,0);
-  ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0,0,32,10,0,0,TAU); ctx.fill();
-  ctx.fillRect(-3.5,-126,7,26);
-  ctx.fillRect(-11.5,-116,23,6);
-}
-/* ==================== DRAW: QUEEN ==================== */
-function drawQueenPath(){
-  ctx.beginPath();
-  ctx.moveTo(-30,0);
-  ctx.quadraticCurveTo(-34,-14,-20,-18);
-  ctx.lineTo(-16,-54);
-  ctx.lineTo(-26,-76);
-  ctx.lineTo(-14,-66);
-  ctx.lineTo(-10,-88);
-  ctx.lineTo(0,-66);
-  ctx.lineTo(10,-88);
-  ctx.lineTo(14,-66);
-  ctx.lineTo(26,-76);
-  ctx.lineTo(16,-54);
-  ctx.lineTo(20,-18);
-  ctx.quadraticCurveTo(34,-14,30,0);
-  ctx.quadraticCurveTo(0,12,-30,0);
-  ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0,0,30,10,0,0,TAU); ctx.fill();
-}
-/* ==================== DRAW: BISHOP ==================== */
-function drawBishopPath(){
-  ctx.beginPath();
-  ctx.moveTo(-26,0);
-  ctx.quadraticCurveTo(-30,-14,-18,-18);
-  ctx.lineTo(-14,-46);
-  ctx.quadraticCurveTo(-14,-62,-4,-74);
-  ctx.quadraticCurveTo(-8,-86,0,-100);
-  ctx.quadraticCurveTo(8,-86,4,-74);
-  ctx.quadraticCurveTo(14,-62,14,-46);
-  ctx.lineTo(18,-18);
-  ctx.quadraticCurveTo(30,-14,26,0);
-  ctx.quadraticCurveTo(0,12,-26,0);
-  ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0,0,26,9,0,0,TAU); ctx.fill();
-}
-/* ==================== DRAW: KNIGHT ==================== */
-function drawKnightPath(){
-  ctx.beginPath();
-  ctx.moveTo(-22,0);
-  ctx.quadraticCurveTo(-28,-8,-22,-18);
-  ctx.lineTo(-26,-46);
-  ctx.quadraticCurveTo(-20,-62,-8,-66);
-  ctx.lineTo(6,-88);
-  ctx.lineTo(2,-74);
-  ctx.lineTo(22,-78);
-  ctx.quadraticCurveTo(30,-62,22,-52);
-  ctx.lineTo(18,-40);
-  ctx.lineTo(26,-20);
-  ctx.lineTo(18,0);
-  ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0,0,24,8,0,0,TAU); ctx.fill();
-}
-/* ==================== DRAW: ROOK ==================== */
-function drawRookPath(){
-  ctx.beginPath();
-  ctx.moveTo(-26,0);
-  ctx.lineTo(-26,-14); ctx.lineTo(-22,-14);
-  ctx.lineTo(-22,-62); ctx.lineTo(-26,-62);
-  ctx.lineTo(-26,-80); ctx.lineTo(-16,-80);
-  ctx.lineTo(-16,-70); ctx.lineTo(-8,-70);
-  ctx.lineTo(-8,-80); ctx.lineTo(8,-80);
-  ctx.lineTo(8,-70); ctx.lineTo(16,-70);
-  ctx.lineTo(16,-80); ctx.lineTo(26,-80);
-  ctx.lineTo(26,-62); ctx.lineTo(22,-62);
-  ctx.lineTo(22,-14); ctx.lineTo(26,-14);
-  ctx.lineTo(26,0);
-  ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0,0,26,9,0,0,TAU); ctx.fill();
-}
-
-function drawChessPiece(f, alpha, extraScale, extraRot){
-  const s = (f.scale || 1) * (extraScale || 1) * SC;
-  const rot = (f.rot || 0) + (extraRot || 0);
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.translate(f.x, f.y);
-  if (rot) ctx.rotate(rot);
-  ctx.scale(s, s);
-  ctx.lineJoin = 'round';
-  ctx.shadowColor = f.glow; ctx.shadowBlur = 26 + (f.aura || 0) * 18;
-  ctx.fillStyle = f.body;
-  if (f.type === 'king') drawKingPath();
-  else if (f.type === 'queen') drawQueenPath();
-  else if (f.type === 'bishop') drawBishopPath();
-  else if (f.type === 'knight') drawKnightPath();
-  else if (f.type === 'rook') drawRookPath();
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = f.glow;
-  if (f.type === 'king' || f.type === 'queen' || f.type === 'bishop'){
-    ctx.beginPath(); ctx.arc(-6, -58, 2.8, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(6, -58, 2.8, 0, TAU); ctx.fill();
-  } else if (f.type === 'knight'){
-    ctx.beginPath(); ctx.arc(14, -64, 2.8, 0, TAU); ctx.fill();
-  } else if (f.type === 'rook'){
-    ctx.beginPath(); ctx.arc(-8, -36, 2.5, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(8, -36, 2.5, 0, TAU); ctx.fill();
-  }
-  ctx.restore();
-}
-
-/* ==================== DRAW: ANIME FIGHTER ==================== */
-function drawAnime(x,y,poseName,s,alpha,glow,body,rot){
-  const P = AP[poseName] || AP.idle;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.translate(x,y);
-  if (rot) ctx.rotate(rot);
-  ctx.scale(s,s);
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-
-  function shape(col){
-    ctx.strokeStyle = col; ctx.fillStyle = col;
-    ctx.lineWidth = 13;
-    ctx.beginPath(); ctx.moveTo(-4,-60); ctx.lineTo(P.kB[0],P.kB[1]); ctx.lineTo(P.fB[0],P.fB[1]); ctx.stroke();
-    ctx.lineWidth = 10;
-    ctx.beginPath(); ctx.moveTo(-2,-100); ctx.lineTo(P.eB[0],P.eB[1]); ctx.lineTo(P.hB[0],P.hB[1]); ctx.stroke();
-    ctx.lineWidth = 26;
-    ctx.beginPath(); ctx.moveTo(0,-60); ctx.lineTo(1,-102); ctx.stroke();
-    ctx.lineWidth = 14;
-    ctx.beginPath(); ctx.moveTo(3,-60); ctx.lineTo(P.kF[0],P.kF[1]); ctx.lineTo(P.fF[0],P.fF[1]); ctx.stroke();
-    ctx.lineWidth = 11;
-    ctx.beginPath(); ctx.moveTo(1,-100); ctx.lineTo(P.eF[0],P.eF[1]); ctx.lineTo(P.hF[0],P.hF[1]); ctx.stroke();
-    ctx.beginPath(); ctx.arc(P.head[0],P.head[1],15,0,TAU); ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(P.head[0]-11,P.head[1]-7);
-    ctx.lineTo(P.head[0]-26,P.head[1]-24);
-    ctx.lineTo(P.head[0]-3,P.head[1]-15);
-    ctx.closePath(); ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(P.head[0]+1,P.head[1]-13);
-    ctx.lineTo(P.head[0]+12,P.head[1]-32);
-    ctx.lineTo(P.head[0]+13,P.head[1]-11);
-    ctx.closePath(); ctx.fill();
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.moveTo(0,-104);
-    ctx.quadraticCurveTo(-34,-98,-50,-74);
-    ctx.stroke();
-  }
-
-  ctx.shadowColor = glow; ctx.shadowBlur = 24;
-  shape(glow);
-  ctx.shadowBlur = 0;
-  shape(body);
-  ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(P.head[0]+7,P.head[1]-2,2.6,0,TAU); ctx.fill();
-  ctx.restore();
-}
-
-/* ==================== UPDATE ==================== */
-function update(dt){
-  const p = T, gy = groundY, cx = W/2;
-
-  // defaults
-  chessTeam.forEach(f => {
-    f.x = W * f.baseX;
-    f.y = gy - 90 * SC;
-    f.aura = 0.3; f.special = 0; f.swing = 0; f.rot = 0;
-  });
-  animeTeam.forEach(f => {
-    f.x = W * f.baseX;
-    f.y = gy;
-    f.pose = 'idle'; f.aura = 0.3; f.ball = 0; f.rot = 0;
-  });
-  shieldAmt = 0; queenBeam = 0; rookCharge = 0;
-  animeBeam = 0; chessBeam = 0; clash = 0;
-  kingScale = 0; orbitAmt = 0; boardAmt = 0; endFade = 0;
-
-  /* ---- PHASE 1: INTRO (0-2.5) ---- */
-  if (p < 2.5){
-    const k = p / 2.5;
-    chessTeam.forEach(f => f.aura = 0.3 + k*0.5);
-    animeTeam.forEach(f => f.aura = 0.3 + k*0.5);
-    if (once('title', p > 0.4))
-      addText('الشطرنج  ضد  الأنمي', cx, gy - 340*SC, 42*SC, '#ffffff', -0.03, 1.6);
-  }
-
-  /* ---- PHASE 2: ANIME RUSH (2.5-4.5) ---- */
-  else if (p < 4.5){
-    const t = p - 2.5;
-    const k = easeIn(clamp(t/1.0, 0, 1));
-    animeTeam[0].x = lerp(W*0.68, W*0.54, k);
-    animeTeam[1].x = lerp(W*0.76, W*0.60, k);
-    animeTeam[2].x = lerp(W*0.60, W*0.50, k);
-    animeTeam.forEach(f => { f.pose = 'dash'; f.aura = 1.4; });
-
-    const kn = chessTeam[3];
-    if (t > 0.5){
-      const kk = easeIn(clamp((t - 0.5)/0.8, 0, 1));
-      kn.x = lerp(W*0.30, W*0.46, kk);
-      kn.aura = 1.6;
-      if (Math.random() < 0.6)
-        spawn(kn.x - rnd(20,70)*SC, kn.y - rnd(20,80)*SC,
-              rnd(-500,-200)*SC, rnd(-40,40)*SC, 0.3, rnd(1,2.5), kn.glow, 'speed');
-    }
-    if (once('rushText', t > 0.8))
-      addText('اندفاع!', W*0.55, gy - 280*SC, 32*SC, animeTeam[0].glow, 0, 0.9);
-  }
-
-  /* ---- PHASE 3: BISHOP SHIELD (4.5-6.5) ---- */
-  else if (p < 6.5){
-    const t = p - 4.5;
-    animeTeam[0].x = lerp(W*0.54, W*0.46, easeOut(clamp(t/0.5, 0, 1)));
-    animeTeam[0].pose = t < 0.5 ? 'dash' : 'punch';
-    animeTeam[0].aura = 1.4;
-    animeTeam[1].x = W*0.60; animeTeam[1].pose = 'guard'; animeTeam[1].aura = 1.2;
-    animeTeam[2].x = W*0.50; animeTeam[2].pose = 'guard'; animeTeam[2].aura = 1.2;
-
-    const kn = chessTeam[3];
-    kn.x = W*0.46; kn.aura = 1.6; kn.special = 1;
-
-    const bp = chessTeam[2];
-    if (t > 0.2) shieldAmt = easeOut(clamp((t - 0.2)/0.4, 0, 1));
-    bp.aura = 1.5 + shieldAmt * 1.5;
-
-    if (once('shieldHit', t > 0.7)){
-      flash = 0.7; shake = 24;
-      const ix = kn.x + 60*SC, iy = kn.y - 40*SC;
-      addRing(ix, iy, 8, 280*SC, '#9fe8ff', 5, 0.5);
-      addText('ドン!!', ix, iy - 130*SC, 58*SC, '#ffffff', -0.1, 0.9);
-      addText('صدّ!', bp.x + 40*SC, bp.y - 250*SC, 30*SC, bp.glow, 0.1, 0.9);
-      for (let i = 0; i < 30; i++){
-        const a = Math.random()*TAU, sp = rnd(150,700)*SC;
-        spawn(ix, iy, Math.cos(a)*sp, Math.sin(a)*sp,
-              rnd(0.3,0.8), rnd(1.5,4), i%2 ? '#ffffff' : bp.glow);
-      }
-    }
-  }
-
-  /* ---- PHASE 4: PAWN VOLLEY + ROOK (6.5-8.5) ---- */
-  else if (p < 8.5){
-    const t = p - 6.5;
-    animeTeam[0].x = W*0.46; animeTeam[0].pose = 'guard'; animeTeam[0].aura = 1.2;
-    animeTeam[1].x = W*0.60; animeTeam[1].pose = 'guard'; animeTeam[1].aura = 1.2;
-    animeTeam[2].x = W*0.50; animeTeam[2].pose = 'guard'; animeTeam[2].aura = 1.2;
-
-    chessTeam[3].x = W*0.46; chessTeam[3].aura = 1.4;
-
-    const kd = chessTeam[0];
-    kd.aura = 1.6;
-
-    // Pawn volley using delta timing
-    if (t > 0.2 && t < 1.7){
-      const interval = 0.14;
-      const curCount = Math.floor((t - 0.2) / interval);
-      const prevCount = Math.floor((t - 0.2 - dt) / interval);
-      for (let i = prevCount; i < curCount; i++){
-        if (i < 10) spawnPawn(animeTeam[0].x + rnd(-70,70)*SC, animeTeam[0].y - rnd(40,150)*SC);
-      }
-    }
-
-    const rk = chessTeam[4];
-    if (t > 0.8){
-      const kk = easeOut(clamp((t - 0.8)/0.9, 0, 1));
-      rk.x = lerp(W*0.36, W*0.48, kk);
-      rk.aura = 1.8;
-      if (Math.random() < 0.5)
-        spawn(rk.x - rnd(20,60)*SC, rk.y - rnd(20,80)*SC,
-              rnd(-600,-300)*SC, rnd(-40,40)*SC, 0.3, rnd(1,2.5), rk.glow, 'speed');
-    }
-    if (once('volleyText', t > 0.5))
-      addText('هجوم البيادق!', W*0.35, gy - 260*SC, 28*SC, chessTeam[0].glow, 0, 0.9);
-    if (once('rookText', t > 1.0))
-      addText('اندفاع القلعة!', W*0.42, gy - 200*SC, 26*SC, chessTeam[4].glow, 0.05, 0.8);
-  }
-
-  /* ---- PHASE 5: QUEEN SCEPTER (8.5-10.5) ---- */
-  else if (p < 10.5){
-    const t = p - 8.5;
-    animeTeam[0].x = W*0.46; animeTeam[0].pose = 'guard'; animeTeam[0].aura = 0.8;
-    animeTeam[1].x = W*0.60; animeTeam[1].pose = 'guard'; animeTeam[1].aura = 0.8;
-    animeTeam[2].x = W*0.50; animeTeam[2].pose = 'guard'; animeTeam[2].aura = 0.8;
-
-    const qn = chessTeam[1];
-    if (t < 0.6){
-      qn.y = gy - 90*SC - easeOut(t/0.6) * 100*SC;
-      qn.aura = 1.5 + t*2;
-    } else if (t < 1.2){
-      qn.y = gy - 190*SC;
-      qn.swing = easeOut((t - 0.6)/0.6);
-      qn.aura = 2.6;
-    } else {
-      qn.y = lerp(gy - 190*SC, gy - 90*SC, (t - 1.2)/0.8);
-      qn.swing = 1;
-      qn.aura = 2.0;
-    }
-
-    if (t > 0.8 && t < 1.5){
-      queenBeam = 1;
-      if (once('queenHit', t > 1.0)){
-        flash = 0.8; shake = 28;
-        const ix = W*0.55, iy = gy - 120*SC;
-        addRing(ix, iy, 10, 320*SC, qn.glow, 5, 0.5);
-        addText('كش ملك!', W*0.50, gy - 280*SC, 40*SC, qn.glow, -0.06, 1.0);
-        for (let i = 0; i < 40; i++){
-          const a = Math.random()*TAU, sp = rnd(200,800)*SC;
-          spawn(ix, iy, Math.cos(a)*sp, Math.sin(a)*sp,
-                rnd(0.3,0.8), rnd(1.5,4), i%2 ? '#ffffff' : qn.glow);
-        }
-      }
-    }
-    if (once('scepterText', t > 0.3))
-      addText('صولجان الوزير!', qn.x + 80*SC, qn.y - 130*SC, 26*SC, qn.glow, 0.05, 0.9);
-  }
-
-  /* ---- PHASE 6: ANIME COMBO (10.5-13) ---- */
-  else if (p < 13){
-    const t = p - 10.5;
-    const k = easeInOut(clamp(t/0.8, 0, 1));
-    animeTeam[0].x = lerp(W*0.46, W*0.36, k);
-    animeTeam[1].x = lerp(W*0.60, W*0.40, k);
-    animeTeam[2].x = lerp(W*0.50, W*0.38, k);
-    animeTeam.forEach(f => {
-      f.pose = t < 0.8 ? 'dash' : (Math.sin(t*30 + Math.random()) > 0 ? 'punch' : 'guard');
-      f.aura = 1.5;
-    });
-
-    chessTeam.forEach(f => f.aura = 1.2);
-
-    shake = Math.max(shake, 5);
-    if (Math.random() < 0.7){
-      const ix = W*0.38 + rnd(-40,40)*SC, iy = gy - 100*SC + rnd(-60,60)*SC;
-      for (let i = 0; i < 4; i++){
-        const a = Math.random()*TAU, sp = rnd(150,500)*SC;
-        spawn(ix, iy, Math.cos(a)*sp, Math.sin(a)*sp,
-              rnd(0.15,0.35), rnd(1.5,3), i%2 ? '#ffffff' : animeTeam[0].glow);
-      }
-    }
-    if (once('comboText', t > 0.5))
-      addText('バキバキバキッ', W*0.42, gy - 300*SC, 42*SC, '#ffe066', 0.04, 1.1);
-  }
-
-  /* ---- PHASE 7: CASTLING (13-15.5) ---- */
-  else if (p < 15.5){
-    const t = p - 13;
-    const kg = chessTeam[0];
-    const rk = chessTeam[4];
-
-    if (t > 0.3 && t < 1.3){
-      const kk = easeInOut(clamp((t - 0.3)/1.0, 0, 1));
-      kg.x = lerp(W*0.20, W*0.36, kk);
-      rk.x = lerp(W*0.36, W*0.20, kk);
-      kg.aura = 2.0; rk.aura = 2.0;
-      if (once('castle', true)){
-        flash = 0.5; shake = 18;
-        addText('تبديل!', W*0.28, gy - 250*SC, 30*SC, kg.glow, 0, 0.9);
-        for (let i = 0; i < 20; i++){
-          const a = Math.random()*TAU, sp = rnd(100,400)*SC;
-          spawn(W*0.28, gy - 100*SC, Math.cos(a)*sp, Math.sin(a)*sp, rnd(0.3,0.7), rnd(1.5,3.5), '#ffffff');
-        }
-      }
-    } else if (t >= 1.3){
-      kg.x = W*0.36; rk.x = W*0.20;
-    }
-
-    const kn = chessTeam[3];
-    if (t > 0.8){
-      const kk = easeOut(clamp((t - 0.8)/0.7, 0, 1));
-      kn.x = lerp(W*0.46, W*0.55, kk);
-      kn.y = gy - 90*SC - Math.sin(kk*Math.PI) * 80*SC;
-      kn.aura = 2.0;
-    }
-
-    animeTeam.forEach((f, i) => {
-      f.x = [W*0.36, W*0.40, W*0.38][i];
-      f.aura = 0.6;
-      f.pose = 'guard';
-    });
-    if (once('confuseText', t > 0.8))
-      addText('؟؟؟', W*0.40, gy - 260*SC, 40*SC, animeTeam[0].glow, 0.1, 0.8);
-  }
-
-  /* ---- PHASE 8: ULTIMATE CHARGE (15.5-18.5) ---- */
-  else if (p < 18.5){
-    const t = p - 15.5;
-    const k = clamp(t/2.0, 0, 1);
-
-    chessTeam.forEach(f => f.aura = 1.2 + k*1.8);
-    chessTeam[0].x = W*0.22;
-    chessTeam[4].x = W*0.34;
-    chessTeam[1].y = gy - 90*SC - k*40*SC;
-    chessTeam[1].aura = 1.5 + k*2;
-    kingScale = k;
-
-    animeTeam.forEach((f, i) => {
-      f.x = [W*0.62, W*0.72, W*0.55][i];
-      f.y = gy;
-      f.pose = 'charge';
-      f.ball = k;
-      f.aura = 1.2 + k*1.8;
-    });
-
-    if (Math.random() < 0.9){
-      const a = Math.random()*TAU, d = rnd(120,300)*SC;
-      const tgt = Math.random() < 0.5 ? chessTeam[0] : animeTeam[0];
-      spawn(tgt.x + Math.cos(a)*d, tgt.y - 80*SC + Math.sin(a)*d,
-            -Math.cos(a)*d*2.5, -Math.sin(a)*d*2.5, 0.5, rnd(1,3), tgt.glow, 'converge');
-    }
-
-    if (once('ultText', t > 0.8))
-      addText('استعد!', cx, gy - 320*SC, 34*SC, '#ffffff', 0, 1.0);
-  }
-
-  /* ---- PHASE 9: BEAM CLASH (18.5-21.5) ---- */
-  else if (p < 21.5){
-    const t = p - 18.5;
-
-    chessTeam.forEach(f => f.aura = 2.5);
-    animeTeam.forEach(f => { f.aura = 2.5; f.pose = 'ult'; f.ball = 1; });
-
-    chessBeam = Math.min(1, t/0.35);
-    animeBeam = Math.min(1, t/0.35);
-    clash = clamp(t/0.5, 0, 1) * (140*SC + Math.sin(p*40)*10*SC);
-    shake = Math.max(shake, 16);
-
-    if (once('clashBoom', t > 0.3)){
-      flash = 0.9; shake = 34;
-      addRing(cx, gy - 90*SC, 10, H*1.4, '#ffffff', 7, 0.6);
-      addText('ドドド!!', cx, gy - 340*SC, 56*SC, '#ffffff', -0.06, 1.1);
-    }
-
-    for (let i = 0; i < 3; i++){
-      const a = Math.random()*TAU, sp = rnd(250,800)*SC;
-      spawn(cx + Math.cos(a)*clash*0.5, gy - 90*SC + Math.sin(a)*clash*0.5,
-            Math.cos(a)*sp, Math.sin(a)*sp, rnd(0.2,0.5), rnd(1.5,4),
-            i%2 ? '#ffffff' : '#ffe066');
-    }
-  }
-
-  /* ---- PHASE 10: CHESS BREAKTHROUGH (21.5-24) ---- */
-  else if (p < 24){
-    const t = p - 21.5;
-    const k = clamp(t/1.5, 0, 1);
-
-    chessTeam.forEach(f => f.aura = 2.8);
-    chessBeam = 1;
-    animeBeam = Math.max(0, 1 - k*2);
-    clash = (t) * 160 * SC + 100*SC;
-
-    animeTeam.forEach((f, i) => {
-      f.x = lerp([W*0.62, W*0.72, W*0.55][i], [W*0.78, W*0.88, W*0.72][i], easeOut(k));
-      f.pose = 'hurt';
-      f.aura = 0.6;
-      f.ball = 0;
-    });
-
-    shake = Math.max(shake, 24);
-
-    if (once('breakthrough', true)){
-      flash = 1.5; shake = 44;
-      addRing(cx, gy - 90*SC, 20, H*2, '#ffffff', 10, 0.8);
-      addRing(cx, gy - 90*SC, 20, H*1.4, chessTeam[0].glow, 6, 1.0);
-      addText('شيك مات!', cx, gy - 320*SC, 60*SC, chessTeam[0].glow, -0.06, 1.2);
-      for (let i = 0; i < 70; i++){
-        const a = Math.random()*TAU, sp = rnd(300,1400)*SC;
-        spawn(cx, gy - 90*SC, Math.cos(a)*sp, Math.sin(a)*sp, rnd(0.4,1.0), rnd(2,5),
-              i%3 === 0 ? '#ffffff' : (i%3 === 1 ? chessTeam[0].glow : '#ffe066'));
-      }
-    }
-  }
-
-  /* ---- PHASE 11: VICTORY POSE (24-28) ---- */
-  else if (p < 28){
-    const t = p - 24;
-    const k = clamp(t/1.5, 0, 1);
-
-    chessTeam.forEach(f => f.aura = 1.5 + k*1.5);
-    chessTeam[0].y = gy - 90*SC - Math.sin(t*3) * 8*SC;
-
-    animeTeam.forEach((f, i) => {
-      f.x = [W*0.78, W*0.88, W*0.72][i];
-      f.y = gy;
-      f.pose = 'kneel';
-      f.aura = 0.15;
-    });
-
-    kingScale = 1 + k*0.4;
-    orbitAmt = k;
-
-    if (once('winText', t > 0.5)){
-      addText('CHECKMATE', cx, gy - 330*SC, 70*SC, '#ffe066', 0, 1.6);
-      addText('فاز الشطرنج!', cx, gy - 245*SC, 40*SC, chessTeam[0].glow, 0.05, 1.4);
-    }
-
-    if (Math.random() < 0.25)
-      spawn(cx + rnd(-200,200)*SC, gy - rnd(50,200)*SC,
-            rnd(-30,30)*SC, -rnd(30,80)*SC, 0.8, rnd(1,2.5), '#ffe066', 'aura');
-  }
-
-  /* ---- PHASE 12: FADE TO BOARD (28-32) ---- */
-  else {
-    const t = p - 28;
-    boardAmt = clamp(t/1.5, 0, 1);
-    endFade = clamp((t - 2.0) / 2.0, 0, 1);
-
-    chessTeam.forEach(f => f.aura = 0.8 * (1 - endFade));
-    animeTeam.forEach(f => f.aura = 0.1);
-  }
-
-  /* ---- PAWNS ---- */
-  for (let i = pawns.length - 1; i >= 0; i--){
-    const o = pawns[i];
-    o.x += o.vx*dt; o.y += o.vy*dt; o.rot += o.vr*dt;
-    o.life -= dt;
-    if (o.life <= 0 || o.x < -100 || o.x > W + 100) pawns.splice(i,1);
-  }
-
-  /* ---- PARTICLES ---- */
-  for (let i = particles.length - 1; i >= 0; i--){
-    const o = particles[i];
-    o.x += o.vx*dt; o.y += o.vy*dt;
-    if (o.type === 'spark' || o.type === 'dust') o.vy += 900*dt*(o.type === 'dust' ? 0.35 : 1);
+function updateParticles(list,dt){
+  for (let i=list.length-1;i>=0;i--){
+    const o = list[i];
+    o.x+=o.vx*dt; o.y+=o.vy*dt;
+    if (o.type==='spark'||o.type==='dust') o.vy += 900*dt*(o.type==='dust'?0.35:1);
     else o.vy -= 30*dt;
-    o.vx *= (1 - 2.2*dt);
-    o.vy *= (1 - 1.4*dt);
+    o.vx *= (1-2.2*dt); o.vy *= (1-1.4*dt);
     o.life -= dt;
-    if (o.life <= 0) particles.splice(i,1);
+    if (o.life<=0) list.splice(i,1);
   }
-
-  /* ---- RINGS ---- */
-  for (let i = rings.length - 1; i >= 0; i--){
-    const r = rings[i];
+}
+function updateRings(list,dt){
+  for (let i=list.length-1;i>=0;i--){
+    const r = list[i];
     r.life -= dt;
-    const k = 1 - r.life/r.max;
-    r.r = lerp(r.r0, r.r1, easeOut(k));
-    if (r.life <= 0) rings.splice(i,1);
+    const k = 1-r.life/r.max;
+    r.r = lerp(r.r0,r.r1,easeOut(k));
+    if (r.life<=0) list.splice(i,1);
   }
-
-  /* ---- TEXTS ---- */
-  for (let i = texts.length - 1; i >= 0; i--){
-    texts[i].t += dt;
-    if (texts[i].t >= texts[i].life) texts.splice(i,1);
+}
+function updateTexts(list,dt){
+  for (let i=list.length-1;i>=0;i--){
+    list[i].t += dt;
+    if (list[i].t >= list[i].life) list.splice(i,1);
   }
-
-  /* ---- AURA EMISSION ---- */
-  if (Math.random() < 0.35) emitAuraForTeam(chessTeam);
-  if (Math.random() < 0.35) emitAuraForTeam(animeTeam);
-
-  /* ---- TRAILS ---- */
-  animeTeam.forEach(f => {
-    f.trail.push({ x: f.x, y: f.y, pose: f.pose, life: 0.18 });
-    for (let i = f.trail.length - 1; i >= 0; i--){
-      f.trail[i].life -= dt;
-      if (f.trail[i].life <= 0) f.trail.splice(i,1);
-    }
-    if (f.trail.length > 10) f.trail.shift();
-  });
-
-  /* ---- DECAY ---- */
-  flash = Math.max(0, flash - dt*2.4);
-  shake *= Math.pow(0.0015, dt);
-  shakeX = (Math.random() - 0.5) * shake;
-  shakeY = (Math.random() - 0.5) * shake;
 }
-
-function emitAuraForTeam(team){
-  team.forEach(f => {
-    if ((f.aura || 0) < 0.6) return;
-    if (Math.random() > 0.5) return;
-    const a = (f.aura || 0) * 0.5;
-    const x = f.x + rnd(-30,30)*SC;
-    const y = f.y - rnd(20,140)*SC;
-    spawn(x, y, rnd(-15,15)*SC, -rnd(50,180)*SC,
-          rnd(0.3,0.7), rnd(1,2.5), Math.random() < 0.5 ? f.glow : '#ffffff', 'aura');
-  });
-}
-
-function spawnPawn(tx, ty){
-  const sx = chessTeam[0].x + rnd(-16,16)*SC;
-  const sy = chessTeam[0].y - rnd(30,90)*SC;
-  const dx = tx - sx, dy = ty - sy;
-  const d = Math.hypot(dx,dy) || 1;
-  const sp = 950*SC;
-  pawns.push({ x:sx, y:sy, vx:dx/d*sp, vy:dy/d*sp, rot:rnd(0,TAU), vr:rnd(-10,10), life:1.15 });
-}
-
-/* ==================== DRAW EFFECTS ==================== */
-function drawPawn(x,y,s,color,rot){
+function drawParticles(list){
   ctx.save();
-  ctx.translate(x,y); ctx.rotate(rot); ctx.scale(s,s);
-  ctx.fillStyle = color;
-  ctx.shadowColor = color; ctx.shadowBlur = 18;
-  ctx.beginPath(); ctx.arc(0,-16,8,0,TAU); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-8,-8); ctx.lineTo(8,-8); ctx.lineTo(12,4); ctx.lineTo(-12,4);
-  ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0,6,14,5,0,0,TAU); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const o of list){
+    const a = clamp(o.life/o.max,0,1);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = o.color;
+    if (o.type==='speed'){
+      ctx.strokeStyle = o.color; ctx.lineWidth = o.size;
+      ctx.beginPath();
+      ctx.moveTo(o.x,o.y);
+      ctx.lineTo(o.x-o.vx*0.012, o.y-o.vy*0.012);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(o.x,o.y,o.size*(0.4+a*0.9),0,TAU);
+      ctx.fill();
+    }
+  }
   ctx.restore();
 }
+function drawRings(list){
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const r of list){
+    const a = r.life/r.max;
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = r.color;
+    ctx.lineWidth = r.width*a;
+    ctx.shadowColor = r.color; ctx.shadowBlur = 30;
+    ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,TAU); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawTexts(list){
+  for (const tx of list){
+    const k = tx.t/tx.life;
+    const s = k<0.18 ? (k/0.18)*1.15 : 1.15-(k-0.18)*0.35;
+    const alpha = k>0.72 ? 1-(k-0.72)/0.28 : 1;
+    ctx.save();
+    ctx.globalAlpha = clamp(alpha,0,1);
+    ctx.translate(tx.x,tx.y);
+    ctx.rotate(tx.rot);
+    ctx.scale(s,s);
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.font='900 '+tx.size+'px "Arial Black","Tahoma","Segoe UI",sans-serif';
+    ctx.direction = /[\u0600-\u06FF]/.test(tx.str) ? 'rtl' : 'ltr';
+    ctx.lineWidth = tx.size*0.16;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#000814';
+    ctx.strokeText(tx.str,0,0);
+    ctx.shadowColor = tx.color; ctx.shadowBlur = 28;
+    ctx.fillStyle = tx.color;
+    ctx.fillText(tx.str,0,0);
+    ctx.restore();
+  }
+}
 
+/* ==================== SHARED DRAW EFFECTS ==================== */
 function drawBeam(x,y,ang,len,w,c1,c2){
-  if (len <= 2) return;
+  if (len<=2) return;
   ctx.save();
   ctx.translate(x,y); ctx.rotate(ang);
   ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createLinearGradient(0,0,len,0);
-  g.addColorStop(0,c1); g.addColorStop(0.65,c2); g.addColorStop(1,'#ffffff');
+  g.addColorStop(0,c1); g.addColorStop(0.65,c2); g.addColorStop(1,'#fff');
   ctx.fillStyle = g;
   ctx.shadowColor = c1; ctx.shadowBlur = 46;
   ctx.beginPath();
@@ -765,24 +260,21 @@ function drawBeam(x,y,ang,len,w,c1,c2){
   ctx.closePath(); ctx.fill();
   ctx.restore();
 }
-
 function drawGridBeam(x,y,ang,len,w,c1,c2){
-  if (len <= 2) return;
-  for (let i = -2; i <= 2; i++){
+  if (len<=2) return;
+  for (let i=-2;i<=2;i++){
     ctx.save();
     ctx.globalAlpha = 0.75;
-    drawBeam(x, y + i*w*0.55, ang, len*(1 - Math.abs(i)*0.07), w*0.26,
-             i%2 ? c1 : c2, '#ffffff');
+    drawBeam(x, y+i*w*0.55, ang, len*(1-Math.abs(i)*0.07), w*0.26, i%2?c1:c2, '#fff');
     ctx.restore();
   }
 }
-
-function drawBall(x,y,r,c1,c2){
-  if (r <= 0.5) return;
+function drawEnergyBall(x,y,r,c1,c2){
+  if (r<=0.5) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(x,y,0,x,y,r);
-  g.addColorStop(0,'#ffffff');
+  g.addColorStop(0,'#fff');
   g.addColorStop(0.3,c2);
   g.addColorStop(0.7,c1);
   g.addColorStop(1,'rgba(0,0,0,0)');
@@ -790,43 +282,40 @@ function drawBall(x,y,r,c1,c2){
   ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill();
   ctx.restore();
 }
-
 function drawClash(x,y,r){
-  if (r <= 1) return;
+  if (r<=1) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(x,y,0,x,y,r);
-  g.addColorStop(0,'#ffffff');
+  g.addColorStop(0,'#fff');
   g.addColorStop(0.35,'#cfefff');
   g.addColorStop(0.7,'rgba(255,215,106,0.6)');
   g.addColorStop(1,'rgba(0,0,0,0)');
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill();
   const n = 14;
-  for (let i = 0; i < n; i++){
-    const a = i/n*TAU + T*6;
-    const r1 = r*0.85, r2 = r*(1.4 + Math.sin(T*20 + i)*0.3);
+  for (let i=0;i<n;i++){
+    const a = i/n*TAU + T_global*6;
+    const r1 = r*0.85, r2 = r*(1.4+Math.sin(T_global*20+i)*0.3);
     ctx.strokeStyle = i%2 ? '#ffd76a' : '#9fe8ff';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(x + Math.cos(a)*r1, y + Math.sin(a)*r1);
-    ctx.lineTo(x + Math.cos(a)*r2, y + Math.sin(a)*r2);
+    ctx.moveTo(x+Math.cos(a)*r1, y+Math.sin(a)*r1);
+    ctx.lineTo(x+Math.cos(a)*r2, y+Math.sin(a)*r2);
     ctx.stroke();
   }
   ctx.restore();
 }
-
 function drawShield(x,y,r,alpha,rot){
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x,y);
   const n = 10;
-  for (let i = 0; i < n; i++){
+  for (let i=0;i<n;i++){
     const a = rot + i/n*TAU;
     const px = Math.cos(a)*r, py = Math.sin(a)*r*0.9;
     ctx.save();
-    ctx.translate(px,py);
-    ctx.rotate(a*1.5);
+    ctx.translate(px,py); ctx.rotate(a*1.5);
     ctx.fillStyle = i%2 ? 'rgba(95,201,201,0.9)' : 'rgba(224,255,255,0.9)';
     ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 16;
     ctx.fillRect(-7,-7,14,14);
@@ -837,295 +326,1301 @@ function drawShield(x,y,r,alpha,rot){
   ctx.beginPath(); ctx.arc(0,0,r,0,TAU); ctx.stroke();
   ctx.restore();
 }
-
 function drawOrbit(x,y,r,alpha,rot){
   const n = 12;
-  for (let i = 0; i < n; i++){
+  for (let i=0;i<n;i++){
     const a = rot + i/n*TAU;
-    const rr = r*(0.85 + 0.15*Math.sin(T*3 + i));
-    const px = x + Math.cos(a)*rr, py = y + Math.sin(a)*rr*0.55;
+    const rr = r*(0.85+0.15*Math.sin(T_global*3+i));
+    const px = x+Math.cos(a)*rr, py = y+Math.sin(a)*rr*0.55;
     ctx.save();
-    ctx.translate(px,py); ctx.rotate(a*2 + rot);
-    ctx.globalAlpha = alpha*(0.5 + 0.4*Math.sin(T*8 + i));
+    ctx.translate(px,py); ctx.rotate(a*2+rot);
+    ctx.globalAlpha = alpha*(0.5+0.4*Math.sin(T_global*8+i));
     ctx.fillStyle = i%2 ? '#ffd76a' : '#9fe8ff';
     ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 14;
     ctx.fillRect(-8*SC,-8*SC,16*SC,16*SC);
     ctx.restore();
   }
 }
-
-function drawMiniBoard(x,y,s,alpha){
+function drawPawn(x,y,s,color,rot){
   ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.translate(x,y); ctx.scale(s,s);
-  const n = 6, cell = 22;
-  for (let i = 0; i < n; i++){
-    for (let j = 0; j < n; j++){
-      ctx.fillStyle = (i+j)%2 ? 'rgba(255,215,106,0.92)' : 'rgba(26,36,56,0.95)';
-      ctx.fillRect(-n*cell/2 + j*cell, -i*cell, cell, cell);
-    }
-  }
-  ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
-  ctx.strokeRect(-n*cell/2, -(n-1)*cell, n*cell, n*cell);
-  // King on board (right side)
-  ctx.save();
-  ctx.translate(cell*2, -cell*2);
-  ctx.scale(0.55, 0.55);
-  ctx.fillStyle = '#fff8e0';
-  ctx.shadowColor = '#ffd76a'; ctx.shadowBlur = 22;
-  drawKingPath();
-  ctx.restore();
-  // Fallen anime (crosses)
-  ctx.fillStyle = 'rgba(255,80,120,0.8)';
-  ctx.fillRect(-cell*1.5 - 2, -cell*1.5 - 2, 4, cell + 4);
-  ctx.fillRect(-cell*1.5 - cell/2, -cell*1.5 + cell/2 - 2, cell + 4, 4);
-  ctx.fillStyle = 'rgba(80,220,255,0.8)';
-  ctx.fillRect(-cell*0.5 - 2, -cell*1.5 - 2, 4, cell + 4);
-  ctx.fillRect(-cell*0.5 - cell/2, -cell*1.5 + cell/2 - 2, cell + 4, 4);
+  ctx.translate(x,y); ctx.rotate(rot); ctx.scale(s,s);
+  ctx.fillStyle = color;
+  ctx.shadowColor = color; ctx.shadowBlur = 18;
+  ctx.beginPath(); ctx.arc(0,-16,8,0,TAU); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-8,-8); ctx.lineTo(8,-8); ctx.lineTo(12,4); ctx.lineTo(-12,4);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0,6,14,5,0,0,TAU); ctx.fill();
   ctx.restore();
 }
 
-/* ==================== BACKGROUND ==================== */
-function drawBG(t){
+/* ==================== SKY / BG ==================== */
+function drawSkyBase(){
   const g = ctx.createLinearGradient(0,0,0,H);
   g.addColorStop(0,'#04060e');
   g.addColorStop(0.5,'#0a1020');
   g.addColorStop(1,'#02040a');
-  ctx.fillStyle = g;
-  ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
 
-  const mg = ctx.createRadialGradient(W*0.5,H*0.42,0,W*0.5,H*0.42,H*0.62);
+  const mg = ctx.createRadialGradient(W*0.5,H*0.35,0,W*0.5,H*0.35,H*0.62);
   mg.addColorStop(0,'rgba(64,116,196,0.20)');
   mg.addColorStop(0.5,'rgba(48,84,150,0.07)');
   mg.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle = mg;
-  ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = mg; ctx.fillRect(0,0,W,H);
 
   for (const s of stars){
-    const tw = 0.5 + 0.5*Math.sin(t*s.s + s.p);
-    ctx.globalAlpha = s.a*(0.35 + tw*0.65);
+    const tw = 0.5 + 0.5*Math.sin(T_global*s.s+s.p);
+    ctx.globalAlpha = s.a*(0.35+tw*0.65);
     ctx.fillStyle = '#cfe6ff';
     ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,TAU); ctx.fill();
   }
   ctx.globalAlpha = 1;
-
-  // perspective checker floor
+}
+function drawCheckerFloor(){
   const gy = groundY, vx = W/2;
   const rows = 8, cols = 12;
-  for (let i = 2; i <= rows; i++){
+  for (let i=2;i<=rows;i++){
     const d0 = (i-1)/rows, d1 = i/rows;
     const y0 = gy + (H-gy)*d0*d0, y1 = gy + (H-gy)*d1*d1;
-    for (let j = 0; j < cols; j++){
+    for (let j=0;j<cols;j++){
       if ((i+j)%2) continue;
-      const u0 = -1 + 2*j/cols, u1 = -1 + 2*(j+1)/cols;
-      const x00 = vx + u0*W*0.9*d0, x10 = vx + u1*W*0.9*d0;
-      const x01 = vx + u0*W*0.9*d1, x11 = vx + u1*W*0.9*d1;
+      const u0 = -1+2*j/cols, u1 = -1+2*(j+1)/cols;
+      const x00 = vx+u0*W*0.9*d0, x10 = vx+u1*W*0.9*d0;
+      const x01 = vx+u0*W*0.9*d1, x11 = vx+u1*W*0.9*d1;
       ctx.fillStyle = 'rgba(120,180,255,0.03)';
       ctx.beginPath();
       ctx.moveTo(x00,y0); ctx.lineTo(x10,y0); ctx.lineTo(x11,y1); ctx.lineTo(x01,y1);
       ctx.closePath(); ctx.fill();
     }
   }
-  ctx.strokeStyle = 'rgba(90,150,230,0.06)';
-  ctx.lineWidth = 1;
-  for (let j = 0; j <= cols; j++){
-    const u = -1 + 2*j/cols;
-    ctx.beginPath();
-    ctx.moveTo(vx,gy);
-    ctx.lineTo(vx + u*W*0.9, H);
-    ctx.stroke();
+  ctx.strokeStyle = 'rgba(90,150,230,0.06)'; ctx.lineWidth = 1;
+  for (let j=0;j<=cols;j++){
+    const u = -1+2*j/cols;
+    ctx.beginPath(); ctx.moveTo(vx,gy); ctx.lineTo(vx+u*W*0.9,H); ctx.stroke();
   }
-
+}
+function drawPitchFloor(){
+  const gy = groundY;
+  for (let i=0;i<8;i++){
+    ctx.fillStyle = i%2 ? 'rgba(20,50,30,0.55)' : 'rgba(30,65,40,0.55)';
+    const y0 = gy + (H-gy)*(i/8);
+    const y1 = gy + (H-gy)*((i+1)/8);
+    ctx.fillRect(0,y0,W,y1-y0);
+  }
+  ctx.strokeStyle = 'rgba(120,200,140,0.08)'; ctx.lineWidth = 1;
+  for (let i=-6;i<=6;i++){
+    ctx.beginPath(); ctx.moveTo(W/2,gy); ctx.lineTo(W/2+i*W*0.35,H); ctx.stroke();
+  }
+}
+function drawHorizonGlow(r,g,b){
+  const gy = groundY;
   const hg = ctx.createLinearGradient(0,gy-90,0,gy+20);
   hg.addColorStop(0,'rgba(0,0,0,0)');
-  hg.addColorStop(0.7,'rgba(70,140,220,0.18)');
-  hg.addColorStop(1,'rgba(120,200,255,0.30)');
-  ctx.fillStyle = hg;
-  ctx.fillRect(0,gy-90,W,110);
-
-  ctx.strokeStyle = 'rgba(140,210,255,0.55)';
+  hg.addColorStop(0.7,'rgba('+r+','+g+','+b+',0.15)');
+  hg.addColorStop(1,'rgba('+r+','+g+','+b+',0.28)');
+  ctx.fillStyle = hg; ctx.fillRect(0,gy-90,W,110);
+  ctx.strokeStyle = 'rgba('+r+','+g+','+b+',0.55)';
   ctx.lineWidth = 2;
-  ctx.shadowColor = '#6ec8ff'; ctx.shadowBlur = 22;
+  ctx.shadowColor = 'rgb('+r+','+g+','+b+')';
+  ctx.shadowBlur = 22;
   ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke();
   ctx.shadowBlur = 0;
 }
 
-/* ==================== RENDER ==================== */
-function render(){
-  const gy = groundY, cx = W/2;
+/* ==================== MENU BG ==================== */
+function drawMenuBG(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.clearRect(0,0,W,H);
-  drawBG(T);
+  drawSkyBase();
+  drawCheckerFloor();
+  drawHorizonGlow(120,200,255);
+}
 
-  ctx.save();
-  ctx.translate(shakeX, shakeY);
+/* ==================== SCENE 1: CHESS vs ANIME ==================== */
+const chessScene = (function(){
+  let T = 0;
+  let particles = [], rings = [], texts = [];
+  let flash = 0, shake = 0, shakeX = 0, shakeY = 0;
+  let fired = {};
+  let shieldAmt = 0, queenBeam = 0;
+  let animeBeam = 0, chessBeam = 0, clash = 0;
+  let kingScale = 0, orbitAmt = 0, boardAmt = 0, endFade = 0;
 
-  /* rings */
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  for (const r of rings){
-    const a = r.life / r.max;
-    ctx.globalAlpha = a;
-    ctx.strokeStyle = r.color;
-    ctx.lineWidth = r.width * a;
-    ctx.shadowColor = r.color; ctx.shadowBlur = 30;
-    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke();
+  const chessTeam = [
+    { type:'king',   baseX:0.20, glow:'#ffd76a', body:'#fff8e0', x:0, y:0, aura:0, swing:0, rot:0, scale:1.0 },
+    { type:'queen',  baseX:0.08, glow:'#c58fff', body:'#f0e0ff', x:0, y:0, aura:0, swing:0, rot:0, scale:0.95 },
+    { type:'bishop', baseX:0.14, glow:'#5fc9c9', body:'#e0ffff', x:0, y:0, aura:0, swing:0, rot:0, scale:0.90 },
+    { type:'knight', baseX:0.30, glow:'#a8b8c8', body:'#e8eef5', x:0, y:0, aura:0, swing:0, rot:0, scale:0.90 },
+    { type:'rook',   baseX:0.36, glow:'#ff9a5c', body:'#ffe8d6', x:0, y:0, aura:0, swing:0, rot:0, scale:0.95 }
+  ];
+  const animeTeam = [
+    { baseX:0.68, glow:'#4fd8ff', body:'#061018', x:0, y:0, pose:'idle', aura:0, ball:0, rot:0, trail:[] },
+    { baseX:0.76, glow:'#ff4f7f', body:'#1a0610', x:0, y:0, pose:'idle', aura:0, ball:0, rot:0, trail:[] },
+    { baseX:0.60, glow:'#7fff7f', body:'#061a06', x:0, y:0, pose:'idle', aura:0, ball:0, rot:0, trail:[] }
+  ];
+
+  const AP = {
+    idle:  { head:[4,-118], eF:[18,-84], hF:[26,-66], eB:[-12,-84], hB:[-4,-66], kF:[12,-40], fF:[18,-2], kB:[-12,-40], fB:[-20,-2] },
+    dash:  { head:[14,-108], eF:[26,-80], hF:[40,-64], eB:[-24,-78], hB:[-38,-62], kF:[26,-38], fF:[40,-2], kB:[-26,-38], fB:[-44,-6] },
+    punch: { head:[10,-116], eF:[36,-96], hF:[74,-102], eB:[-14,-82], hB:[-2,-66], kF:[20,-38], fF:[30,-2], kB:[-18,-38], fB:[-34,-2] },
+    guard: { head:[0,-116], eF:[16,-92], hF:[16,-114], eB:[-10,-90], hB:[-4,-110], kF:[10,-38], fF:[16,-2], kB:[-12,-38], fB:[-24,-2] },
+    charge:{ head:[0,-116], eF:[22,-80], hF:[44,-62], eB:[-12,-80], hB:[30,-62], kF:[22,-38], fF:[30,-2], kB:[-22,-38], fB:[-36,-4] },
+    hurt:  { head:[-16,-110], eF:[8,-92], hF:[12,-118], eB:[-28,-88], hB:[-40,-108], kF:[16,-36], fF:[20,-2], kB:[-24,-36], fB:[-40,-8] },
+    jump:  { head:[4,-120], eF:[24,-92], hF:[32,-74], eB:[-16,-90], hB:[-8,-72], kF:[20,-56], fF:[30,-30], kB:[-16,-56], fB:[-26,-30] },
+    ult:   { head:[2,-116], eF:[30,-96], hF:[56,-80], eB:[-26,-94], hB:[44,-80], kF:[18,-38], fF:[26,-2], kB:[-20,-38], fB:[-34,-2] },
+    kneel: { head:[-8,-90], eF:[10,-64], hF:[18,-46], eB:[-22,-62], hB:[-32,-44], kF:[12,-30], fF:[16,-2], kB:[-16,-30], fB:[-32,-2] }
+  };
+
+  function once(id, cond){
+    if (cond && !fired[id]) { fired[id] = true; return true; }
+    return false;
   }
-  ctx.restore();
-
-  /* beams */
-  if (animeBeam > 0.01){
-    const handX = animeTeam[0].x - 44*SC;
-    const handY = animeTeam[0].y - 84*SC;
-    const targetX = T < 18.5 ? (chessTeam[0].x + 80*SC) : cx;
-    const len = Math.max(10, (handX - targetX) * Math.min(1, animeBeam*1.3));
-    drawBeam(handX, handY, Math.PI, len, 22*SC, animeTeam[0].glow, '#d8f6ff');
-  }
-  if (chessBeam > 0.01){
-    const handX = chessTeam[0].x + 30*SC;
-    const handY = chessTeam[0].y - 50*SC;
-    const len = Math.max(10, (cx - handX) * Math.min(1, chessBeam*1.3));
-    drawGridBeam(handX, handY, 0, len, 22*SC, chessTeam[0].glow, '#fff8e0');
-  }
-
-  /* clash */
-  if (clash > 1) drawClash(cx, gy - 90*SC, clash);
-
-  /* queen scepter beam */
-  if (queenBeam > 0.01){
-    const qn = chessTeam[1];
-    drawBeam(qn.x, qn.y - 40*SC, 0, W*0.30*queenBeam, 24*SC, qn.glow, '#f0e0ff');
-  }
-
-  /* orbit during victory */
-  if (orbitAmt > 0.01){
-    drawOrbit(chessTeam[0].x, chessTeam[0].y - 30*SC, 140*SC, orbitAmt, T*2);
-    drawOrbit(chessTeam[0].x, chessTeam[0].y - 30*SC, 190*SC, orbitAmt*0.7, -T*1.5);
-  }
-
-  /* shield */
-  if (shieldAmt > 0.01){
-    const bp = chessTeam[2];
-    drawShield(bp.x, bp.y - 40*SC, 70*SC, shieldAmt, T*4);
-  }
-
-  /* anime trails */
-  animeTeam.forEach(f => {
-    for (let i = 0; i < f.trail.length; i++){
-      const g = f.trail[i];
-      const a = (g.life/0.18) * 0.28;
-      if (a < 0.02) continue;
-      drawAnime(g.x, g.y, g.pose, SC*0.95, a, f.glow, f.glow, 0);
-    }
-  });
-
-  /* chess team */
-  chessTeam.forEach(f => {
-    const extraScale = f.type === 'king' ? kingScale * 0.35 : 0;
-    const extraRot = f.type === 'queen' ? f.swing * 0.4 : 0;
-    drawChessPiece(f, 1, 1 + extraScale, extraRot);
-  });
-
-  /* anime team */
-  animeTeam.forEach(f => {
-    drawAnime(f.x, f.y, f.pose, SC*0.95, 1, f.glow, f.body, f.rot);
-    // energy ball
-    if (f.ball > 0.01){
-      const bx = f.x - 40*SC, by = f.y - 82*SC;
-      drawBall(bx, by, 30*SC*f.ball, f.glow, '#ffffff');
-    }
-  });
-
-  /* pawns */
-  for (const o of pawns){
-    drawPawn(o.x, o.y, SC*1.15, o.life > 0.4 ? chessTeam[0].body : 'rgba(255,215,106,0.5)', o.rot);
+  function reset(){
+    T = 0;
+    particles.length = 0; rings.length = 0; texts.length = 0;
+    animeTeam.forEach(f => f.trail.length = 0);
+    fired = {}; flash = 0; shake = 0;
+    shieldAmt = 0; queenBeam = 0;
+    animeBeam = 0; chessBeam = 0; clash = 0;
+    kingScale = 0; orbitAmt = 0; boardAmt = 0; endFade = 0;
   }
 
-  /* particles */
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  for (const o of particles){
-    const a = clamp(o.life/o.max, 0, 1);
-    ctx.globalAlpha = a;
-    ctx.fillStyle = o.color;
-    if (o.type === 'speed'){
-      ctx.strokeStyle = o.color;
-      ctx.lineWidth = o.size;
-      ctx.beginPath();
-      ctx.moveTo(o.x, o.y);
-      ctx.lineTo(o.x - o.vx*0.012, o.y - o.vy*0.012);
-      ctx.stroke();
-    } else {
-      ctx.beginPath();
-      ctx.arc(o.x, o.y, o.size*(0.4 + a*0.9), 0, TAU);
-      ctx.fill();
-    }
+  /* -- piece paths -- */
+  function drawKingPath(){
+    ctx.beginPath();
+    ctx.moveTo(-32,0);
+    ctx.quadraticCurveTo(-36,-14,-22,-18);
+    ctx.lineTo(-18,-52);
+    ctx.quadraticCurveTo(-28,-64,-15,-72);
+    ctx.lineTo(-21,-94); ctx.lineTo(-10,-78); ctx.lineTo(0,-104);
+    ctx.lineTo(10,-78); ctx.lineTo(21,-94); ctx.lineTo(15,-72);
+    ctx.quadraticCurveTo(28,-64,18,-52);
+    ctx.lineTo(22,-18);
+    ctx.quadraticCurveTo(36,-14,32,0);
+    ctx.quadraticCurveTo(0,12,-32,0);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0,0,32,10,0,0,TAU); ctx.fill();
+    ctx.fillRect(-3.5,-126,7,26); ctx.fillRect(-11.5,-116,23,6);
   }
-  ctx.restore();
+  function drawQueenPath(){
+    ctx.beginPath();
+    ctx.moveTo(-30,0);
+    ctx.quadraticCurveTo(-34,-14,-20,-18);
+    ctx.lineTo(-16,-54); ctx.lineTo(-26,-76); ctx.lineTo(-14,-66);
+    ctx.lineTo(-10,-88); ctx.lineTo(0,-66); ctx.lineTo(10,-88);
+    ctx.lineTo(14,-66); ctx.lineTo(26,-76); ctx.lineTo(16,-54);
+    ctx.lineTo(20,-18);
+    ctx.quadraticCurveTo(34,-14,30,0);
+    ctx.quadraticCurveTo(0,12,-30,0);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0,0,30,10,0,0,TAU); ctx.fill();
+  }
+  function drawBishopPath(){
+    ctx.beginPath();
+    ctx.moveTo(-26,0);
+    ctx.quadraticCurveTo(-30,-14,-18,-18);
+    ctx.lineTo(-14,-46);
+    ctx.quadraticCurveTo(-14,-62,-4,-74);
+    ctx.quadraticCurveTo(-8,-86,0,-100);
+    ctx.quadraticCurveTo(8,-86,4,-74);
+    ctx.quadraticCurveTo(14,-62,14,-46);
+    ctx.lineTo(18,-18);
+    ctx.quadraticCurveTo(30,-14,26,0);
+    ctx.quadraticCurveTo(0,12,-26,0);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0,0,26,9,0,0,TAU); ctx.fill();
+  }
+  function drawKnightPath(){
+    ctx.beginPath();
+    ctx.moveTo(-22,0);
+    ctx.quadraticCurveTo(-28,-8,-22,-18);
+    ctx.lineTo(-26,-46);
+    ctx.quadraticCurveTo(-20,-62,-8,-66);
+    ctx.lineTo(6,-88); ctx.lineTo(2,-74); ctx.lineTo(22,-78);
+    ctx.quadraticCurveTo(30,-62,22,-52);
+    ctx.lineTo(18,-40); ctx.lineTo(26,-20); ctx.lineTo(18,0);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0,0,24,8,0,0,TAU); ctx.fill();
+  }
+  function drawRookPath(){
+    ctx.beginPath();
+    ctx.moveTo(-26,0); ctx.lineTo(-26,-14); ctx.lineTo(-22,-14);
+    ctx.lineTo(-22,-62); ctx.lineTo(-26,-62); ctx.lineTo(-26,-80);
+    ctx.lineTo(-16,-80); ctx.lineTo(-16,-70); ctx.lineTo(-8,-70);
+    ctx.lineTo(-8,-80); ctx.lineTo(8,-80); ctx.lineTo(8,-70);
+    ctx.lineTo(16,-70); ctx.lineTo(16,-80); ctx.lineTo(26,-80);
+    ctx.lineTo(26,-62); ctx.lineTo(22,-62); ctx.lineTo(22,-14);
+    ctx.lineTo(26,-14); ctx.lineTo(26,0);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0,0,26,9,0,0,TAU); ctx.fill();
+  }
 
-  /* texts */
-  for (const tx of texts){
-    const k = tx.t / tx.life;
-    const s = k < 0.18 ? (k/0.18)*1.15 : 1.15 - (k - 0.18)*0.35;
-    const alpha = k > 0.72 ? 1 - (k - 0.72)/0.28 : 1;
+  function drawChessPiece(f, alpha, extraScale, extraRot){
+    const s = (f.scale||1)*(extraScale||1)*SC;
+    const rot = (f.rot||0)+(extraRot||0);
     ctx.save();
-    ctx.globalAlpha = clamp(alpha,0,1);
-    ctx.translate(tx.x, tx.y);
-    ctx.rotate(tx.rot);
+    ctx.globalAlpha = alpha;
+    ctx.translate(f.x,f.y);
+    if (rot) ctx.rotate(rot);
     ctx.scale(s,s);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '900 ' + tx.size + 'px "Arial Black","Tahoma","Segoe UI",sans-serif';
-    if (/[\u0600-\u06FF]/.test(tx.str)) ctx.direction = 'rtl';
-    else ctx.direction = 'ltr';
-    ctx.lineWidth = tx.size*0.16;
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#000814';
-    ctx.strokeText(tx.str, 0, 0);
-    ctx.shadowColor = tx.color; ctx.shadowBlur = 28;
-    ctx.fillStyle = tx.color;
-    ctx.fillText(tx.str, 0, 0);
+    ctx.shadowColor = f.glow;
+    ctx.shadowBlur = 26+(f.aura||0)*18;
+    ctx.fillStyle = f.body;
+    if (f.type==='king') drawKingPath();
+    else if (f.type==='queen') drawQueenPath();
+    else if (f.type==='bishop') drawBishopPath();
+    else if (f.type==='knight') drawKnightPath();
+    else if (f.type==='rook') drawRookPath();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = f.glow;
+    if (f.type==='king'||f.type==='queen'||f.type==='bishop'){
+      ctx.beginPath(); ctx.arc(-6,-58,2.8,0,TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(6,-58,2.8,0,TAU); ctx.fill();
+    } else if (f.type==='knight'){
+      ctx.beginPath(); ctx.arc(14,-64,2.8,0,TAU); ctx.fill();
+    } else if (f.type==='rook'){
+      ctx.beginPath(); ctx.arc(-8,-36,2.5,0,TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(8,-36,2.5,0,TAU); ctx.fill();
+    }
     ctx.restore();
   }
 
-  ctx.restore(); // shake
-
-  /* board ending */
-  if (boardAmt > 0.01) drawMiniBoard(cx, gy - 80*SC, SC*1.4, boardAmt);
-
-  /* flash */
-  if (flash > 0.004){
-    ctx.fillStyle = 'rgba(255,255,255,' + clamp(flash,0,1) + ')';
-    ctx.fillRect(0,0,W,H);
+  function drawAnime(x,y,poseName,s,alpha,glow,body,rot){
+    const P = AP[poseName] || AP.idle;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x,y);
+    if (rot) ctx.rotate(rot);
+    ctx.scale(s,s);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    function shape(col){
+      ctx.strokeStyle = col; ctx.fillStyle = col;
+      ctx.lineWidth = 13;
+      ctx.beginPath(); ctx.moveTo(-4,-60); ctx.lineTo(P.kB[0],P.kB[1]); ctx.lineTo(P.fB[0],P.fB[1]); ctx.stroke();
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(-2,-100); ctx.lineTo(P.eB[0],P.eB[1]); ctx.lineTo(P.hB[0],P.hB[1]); ctx.stroke();
+      ctx.lineWidth = 26;
+      ctx.beginPath(); ctx.moveTo(0,-60); ctx.lineTo(1,-102); ctx.stroke();
+      ctx.lineWidth = 14;
+      ctx.beginPath(); ctx.moveTo(3,-60); ctx.lineTo(P.kF[0],P.kF[1]); ctx.lineTo(P.fF[0],P.fF[1]); ctx.stroke();
+      ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.moveTo(1,-100); ctx.lineTo(P.eF[0],P.eF[1]); ctx.lineTo(P.hF[0],P.hF[1]); ctx.stroke();
+      ctx.beginPath(); ctx.arc(P.head[0],P.head[1],15,0,TAU); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(P.head[0]-11,P.head[1]-7);
+      ctx.lineTo(P.head[0]-26,P.head[1]-24);
+      ctx.lineTo(P.head[0]-3,P.head[1]-15);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(P.head[0]+1,P.head[1]-13);
+      ctx.lineTo(P.head[0]+12,P.head[1]-32);
+      ctx.lineTo(P.head[0]+13,P.head[1]-11);
+      ctx.closePath(); ctx.fill();
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(0,-104);
+      ctx.quadraticCurveTo(-34,-98,-50,-74);
+      ctx.stroke();
+    }
+    ctx.shadowColor = glow; ctx.shadowBlur = 24;
+    shape(glow);
+    ctx.shadowBlur = 0;
+    shape(body);
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(P.head[0]+7,P.head[1]-2,2.6,0,TAU); ctx.fill();
+    ctx.restore();
   }
 
-  /* vignette */
-  const vg = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.32,W/2,H/2,Math.max(W,H)*0.78);
-  vg.addColorStop(0,'rgba(0,0,0,0)');
-  vg.addColorStop(1,'rgba(0,0,0,0.72)');
-  ctx.fillStyle = vg;
-  ctx.fillRect(0,0,W,H);
+  function drawMiniBoard(x,y,s,alpha){
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x,y); ctx.scale(s,s);
+    const n = 6, cell = 22;
+    for (let i=0;i<n;i++) for (let j=0;j<n;j++){
+      ctx.fillStyle = (i+j)%2 ? 'rgba(255,215,106,0.92)' : 'rgba(26,36,56,0.95)';
+      ctx.fillRect(-n*cell/2 + j*cell, -i*cell, cell, cell);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
+    ctx.strokeRect(-n*cell/2, -(n-1)*cell, n*cell, n*cell);
+    ctx.save();
+    ctx.translate(cell*2,-cell*2); ctx.scale(0.55,0.55);
+    ctx.fillStyle = '#fff8e0';
+    ctx.shadowColor = '#ffd76a'; ctx.shadowBlur = 22;
+    drawKingPath();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,80,120,0.8)';
+    ctx.fillRect(-cell*1.5-2, -cell*1.5-2, 4, cell+4);
+    ctx.fillRect(-cell*1.5-cell/2, -cell*1.5+cell/2-2, cell+4, 4);
+    ctx.fillStyle = 'rgba(80,220,255,0.8)';
+    ctx.fillRect(-cell*0.5-2, -cell*1.5-2, 4, cell+4);
+    ctx.fillRect(-cell*0.5-cell/2, -cell*1.5+cell/2-2, cell+4, 4);
+    ctx.restore();
+  }
 
-  /* end fades */
-  if (endFade > 0.004){
-    ctx.fillStyle = 'rgba(3,5,11,' + endFade + ')';
-    ctx.fillRect(0,0,W,H);
+  function emitAura(team){
+    team.forEach(f => {
+      if ((f.aura||0)<0.6) return;
+      if (Math.random()>0.5) return;
+      spawn(particles, f.x+rnd(-30,30)*SC, f.y-rnd(20,140)*SC,
+            rnd(-15,15)*SC, -rnd(50,180)*SC, rnd(0.3,0.7), rnd(1,2.5),
+            Math.random()<0.5 ? f.glow : '#fff', 'aura');
+    });
   }
-  if (T < 0.5){
-    const k = 1 - T/0.5;
-    ctx.fillStyle = 'rgba(3,5,11,' + k + ')';
-    ctx.fillRect(0,0,W,H);
+  function spawnPawn(tx,ty){
+    const sx = chessTeam[0].x + rnd(-16,16)*SC;
+    const sy = chessTeam[0].y - rnd(30,90)*SC;
+    const dx = tx-sx, dy = ty-sy, d = Math.hypot(dx,dy)||1;
+    const sp = 950*SC;
+    particles.push({ x:sx, y:sy, vx:dx/d*sp, vy:dy/d*sp, rot:rnd(0,TAU), vr:rnd(-10,10), life:1.15, max:1.15, type:'pawn', size:0 });
   }
+
+  function update(dt){
+    T += dt;
+    const p = T, gy = groundY, cx = W/2;
+
+    chessTeam.forEach(f => { f.x = W*f.baseX; f.y = gy-90*SC; f.aura = 0.3; f.swing = 0; f.rot = 0; });
+    animeTeam.forEach(f => { f.x = W*f.baseX; f.y = gy; f.pose = 'idle'; f.aura = 0.3; f.ball = 0; f.rot = 0; });
+    shieldAmt = 0; queenBeam = 0;
+    animeBeam = 0; chessBeam = 0; clash = 0;
+    kingScale = 0; orbitAmt = 0; boardAmt = 0; endFade = 0;
+
+    if (p < 2.5){
+      const k = p/2.5;
+      chessTeam.forEach(f => f.aura = 0.3+k*0.5);
+      animeTeam.forEach(f => f.aura = 0.3+k*0.5);
+      if (once('title', p>0.4))
+        addText(texts, 'الشطرنج ضد الأنمي', cx, gy-340*SC, 42*SC, '#fff', -0.03, 1.6);
+    }
+    else if (p < 4.5){
+      const t = p-2.5, k = easeIn(clamp(t/1.0,0,1));
+      animeTeam[0].x = lerp(W*0.68,W*0.54,k);
+      animeTeam[1].x = lerp(W*0.76,W*0.60,k);
+      animeTeam[2].x = lerp(W*0.60,W*0.50,k);
+      animeTeam.forEach(f => { f.pose='dash'; f.aura=1.4; });
+      const kn = chessTeam[3];
+      if (t > 0.5){
+        kn.x = lerp(W*0.30,W*0.46, easeIn(clamp((t-0.5)/0.8,0,1)));
+        kn.aura = 1.6;
+      }
+      if (once('rushT', t>0.8)) addText(texts, 'اندفاع!', W*0.55, gy-280*SC, 32*SC, animeTeam[0].glow, 0, 0.9);
+    }
+    else if (p < 6.5){
+      const t = p-4.5;
+      animeTeam[0].x = lerp(W*0.54,W*0.46, easeOut(clamp(t/0.5,0,1)));
+      animeTeam[0].pose = t<0.5 ? 'dash' : 'punch';
+      animeTeam[0].aura = 1.4;
+      animeTeam[1].x = W*0.60; animeTeam[1].pose='guard'; animeTeam[1].aura=1.2;
+      animeTeam[2].x = W*0.50; animeTeam[2].pose='guard'; animeTeam[2].aura=1.2;
+      chessTeam[3].x = W*0.46; chessTeam[3].aura = 1.6;
+      const bp = chessTeam[2];
+      if (t > 0.2) shieldAmt = easeOut(clamp((t-0.2)/0.4,0,1));
+      bp.aura = 1.5+shieldAmt*1.5;
+      if (once('shieldHit', t>0.7)){
+        flash = 0.7; shake = 24;
+        const ix = chessTeam[3].x+60*SC, iy = chessTeam[3].y-40*SC;
+        addRing(rings, ix, iy, 8, 280*SC, '#9fe8ff', 5, 0.5);
+        addText(texts, 'ドン!!', ix, iy-130*SC, 58*SC, '#fff', -0.1, 0.9);
+        addText(texts, 'صدّ!', bp.x+40*SC, bp.y-250*SC, 30*SC, bp.glow, 0.1, 0.9);
+        for (let i=0;i<30;i++){
+          const a = Math.random()*TAU, sp = rnd(150,700)*SC;
+          spawn(particles, ix, iy, Math.cos(a)*sp, Math.sin(a)*sp, rnd(0.3,0.8), rnd(1.5,4), i%2?'#fff':bp.glow);
+        }
+      }
+    }
+    else if (p < 8.5){
+      const t = p-6.5;
+      animeTeam[0].x = W*0.46; animeTeam[0].pose='guard'; animeTeam[0].aura=1.2;
+      animeTeam[1].x = W*0.60; animeTeam[1].pose='guard'; animeTeam[1].aura=1.2;
+      animeTeam[2].x = W*0.50; animeTeam[2].pose='guard'; animeTeam[2].aura=1.2;
+      chessTeam[3].x = W*0.46; chessTeam[3].aura = 1.4;
+      chessTeam[0].aura = 1.6;
+      if (t > 0.2 && t < 1.7){
+        const cur = Math.floor((t-0.2)/0.14);
+        const prev = Math.floor((t-0.2-dt)/0.14);
+        for (let i=prev;i<cur;i++){
+          if (i<10) spawnPawn(animeTeam[0].x+rnd(-70,70)*SC, animeTeam[0].y-rnd(40,150)*SC);
+        }
+      }
+      const rk = chessTeam[4];
+      if (t > 0.8){
+        rk.x = lerp(W*0.36,W*0.48, easeOut(clamp((t-0.8)/0.9,0,1)));
+        rk.aura = 1.8;
+      }
+      if (once('volT', t>0.5)) addText(texts, 'هجوم البيادق!', W*0.35, gy-260*SC, 28*SC, chessTeam[0].glow, 0, 0.9);
+    }
+    else if (p < 10.5){
+      const t = p-8.5;
+      animeTeam.forEach((f,i) => { f.x = [W*0.46,W*0.60,W*0.50][i]; f.pose='guard'; f.aura=0.8; });
+      const qn = chessTeam[1];
+      if (t < 0.6){ qn.y = gy-90*SC-easeOut(t/0.6)*100*SC; qn.aura = 1.5+t*2; }
+      else if (t < 1.2){ qn.y = gy-190*SC; qn.swing = easeOut((t-0.6)/0.6); qn.aura = 2.6; }
+      else { qn.y = lerp(gy-190*SC, gy-90*SC, (t-1.2)/0.8); qn.swing = 1; qn.aura = 2.0; }
+      if (t > 0.8 && t < 1.5){
+        queenBeam = 1;
+        if (once('qHit', t>1.0)){
+          flash = 0.8; shake = 28;
+          addRing(rings, W*0.55, gy-120*SC, 10, 320*SC, qn.glow, 5, 0.5);
+          addText(texts, 'كش ملك!', W*0.50, gy-280*SC, 40*SC, qn.glow, -0.06, 1.0);
+          for (let i=0;i<40;i++){
+            const a = Math.random()*TAU, sp = rnd(200,800)*SC;
+            spawn(particles, W*0.55, gy-120*SC, Math.cos(a)*sp, Math.sin(a)*sp, rnd(0.3,0.8), rnd(1.5,4), i%2?'#fff':qn.glow);
+          }
+        }
+      }
+    }
+    else if (p < 13){
+      const t = p-10.5;
+      const k = easeInOut(clamp(t/0.8,0,1));
+      animeTeam[0].x = lerp(W*0.46,W*0.36,k);
+      animeTeam[1].x = lerp(W*0.60,W*0.40,k);
+      animeTeam[2].x = lerp(W*0.50,W*0.38,k);
+      animeTeam.forEach(f => { f.pose = t<0.8 ? 'dash' : (Math.sin(t*30)>0?'punch':'guard'); f.aura = 1.5; });
+      chessTeam.forEach(f => f.aura = 1.2);
+      shake = Math.max(shake, 5);
+      if (Math.random()<0.7){
+        const ix = W*0.38+rnd(-40,40)*SC, iy = gy-100*SC+rnd(-60,60)*SC;
+        for (let i=0;i<4;i++){
+          const a = Math.random()*TAU, sp = rnd(150,500)*SC;
+          spawn(particles, ix, iy, Math.cos(a)*sp, Math.sin(a)*sp, rnd(0.15,0.35), rnd(1.5,3), i%2?'#fff':animeTeam[0].glow);
+        }
+      }
+      if (once('comboT', t>0.5)) addText(texts, 'バキバキバキッ', W*0.42, gy-300*SC, 42*SC, '#ffe066', 0.04, 1.1);
+    }
+    else if (p < 15.5){
+      const t = p-13;
+      const kg = chessTeam[0], rk = chessTeam[4];
+      if (t > 0.3 && t < 1.3){
+        const kk = easeInOut(clamp((t-0.3)/1.0,0,1));
+        kg.x = lerp(W*0.20,W*0.36,kk);
+        rk.x = lerp(W*0.36,W*0.20,kk);
+        kg.aura = 2.0; rk.aura = 2.0;
+        if (once('castle', true)){
+          flash = 0.5; shake = 18;
+          addText(texts, 'تبديل!', W*0.28, gy-250*SC, 30*SC, kg.glow, 0, 0.9);
+        }
+      } else if (t >= 1.3) { kg.x = W*0.36; rk.x = W*0.20; }
+      const kn = chessTeam[3];
+      if (t > 0.8){
+        const kk = easeOut(clamp((t-0.8)/0.7,0,1));
+        kn.x = lerp(W*0.46,W*0.55,kk);
+        kn.y = gy-90*SC - Math.sin(kk*Math.PI)*80*SC;
+        kn.aura = 2.0;
+      }
+      animeTeam.forEach((f,i) => { f.x = [W*0.36,W*0.40,W*0.38][i]; f.aura = 0.6; f.pose='guard'; });
+      if (once('confT', t>0.8)) addText(texts, '؟؟؟', W*0.40, gy-260*SC, 40*SC, animeTeam[0].glow, 0.1, 0.8);
+    }
+    else if (p < 18.5){
+      const t = p-15.5, k = clamp(t/2.0,0,1);
+      chessTeam.forEach(f => f.aura = 1.2+k*1.8);
+      chessTeam[0].x = W*0.22; chessTeam[4].x = W*0.34;
+      chessTeam[1].y = gy-90*SC - k*40*SC;
+      chessTeam[1].aura = 1.5+k*2;
+      kingScale = k;
+      animeTeam.forEach((f,i) => { f.x = [W*0.62,W*0.72,W*0.55][i]; f.pose='charge'; f.ball = k; f.aura = 1.2+k*1.8; });
+      if (Math.random()<0.9){
+        const a = Math.random()*TAU, d = rnd(120,300)*SC;
+        const tgt = Math.random()<0.5 ? chessTeam[0] : animeTeam[0];
+        spawn(particles, tgt.x+Math.cos(a)*d, tgt.y-80*SC+Math.sin(a)*d,
+              -Math.cos(a)*d*2.5, -Math.sin(a)*d*2.5, 0.5, rnd(1,3), tgt.glow, 'converge');
+      }
+      if (once('ultT', t>0.8)) addText(texts, 'استعد!', cx, gy-320*SC, 34*SC, '#fff', 0, 1.0);
+    }
+    else if (p < 21.5){
+      const t = p-18.5;
+      chessTeam.forEach(f => f.aura = 2.5);
+      animeTeam.forEach(f => { f.aura = 2.5; f.pose='ult'; f.ball=1; });
+      chessBeam = Math.min(1, t/0.35);
+      animeBeam = Math.min(1, t/0.35);
+      clash = clamp(t/0.5,0,1) * (140*SC + Math.sin(p*40)*10*SC);
+      shake = Math.max(shake, 16);
+      if (once('clashB', t>0.3)){
+        flash = 0.9; shake = 34;
+        addRing(rings, cx, gy-90*SC, 10, H*1.4, '#fff', 7, 0.6);
+        addText(texts, 'ドドド!!', cx, gy-340*SC, 56*SC, '#fff', -0.06, 1.1);
+      }
+    }
+    else if (p < 24){
+      const t = p-21.5, k = clamp(t/1.5,0,1);
+      chessTeam.forEach(f => f.aura = 2.8);
+      chessBeam = 1;
+      animeBeam = Math.max(0, 1-k*2);
+      clash = t*160*SC + 100*SC;
+      animeTeam.forEach((f,i) => {
+        f.x = lerp([W*0.62,W*0.72,W*0.55][i], [W*0.78,W*0.88,W*0.72][i], easeOut(k));
+        f.pose='hurt'; f.aura=0.6; f.ball=0;
+      });
+      shake = Math.max(shake, 24);
+      if (once('breakT', true)){
+        flash = 1.5; shake = 44;
+        addRing(rings, cx, gy-90*SC, 20, H*2, '#fff', 10, 0.8);
+        addRing(rings, cx, gy-90*SC, 20, H*1.4, chessTeam[0].glow, 6, 1.0);
+        addText(texts, 'شيك مات!', cx, gy-320*SC, 60*SC, chessTeam[0].glow, -0.06, 1.2);
+        for (let i=0;i<70;i++){
+          const a = Math.random()*TAU, sp = rnd(300,1400)*SC;
+          spawn(particles, cx, gy-90*SC, Math.cos(a)*sp, Math.sin(a)*sp, rnd(0.4,1.0), rnd(2,5),
+                i%3===0?'#fff':(i%3===1?chessTeam[0].glow:'#ffe066'));
+        }
+      }
+    }
+    else if (p < 28){
+      const t = p-24, k = clamp(t/1.5,0,1);
+      chessTeam.forEach(f => f.aura = 1.5+k*1.5);
+      chessTeam[0].y = gy-90*SC - Math.sin(t*3)*8*SC;
+      animeTeam.forEach((f,i) => {
+        f.x = [W*0.78,W*0.88,W*0.72][i]; f.y = gy;
+        f.pose='kneel'; f.aura=0.15;
+      });
+      kingScale = 1+k*0.4;
+      orbitAmt = k;
+      if (once('winT', t>0.5)){
+        addText(texts, 'CHECKMATE', cx, gy-330*SC, 70*SC, '#ffe066', 0, 1.6);
+        addText(texts, 'فاز الشطرنج!', cx, gy-245*SC, 40*SC, chessTeam[0].glow, 0.05, 1.4);
+      }
+    }
+    else {
+      const t = p-28;
+      boardAmt = clamp(t/1.5,0,1);
+      endFade = clamp((t-2.0)/2.0,0,1);
+      chessTeam.forEach(f => f.aura = 0.8*(1-endFade));
+      animeTeam.forEach(f => f.aura = 0.1);
+    }
+
+    // pawns as particles
+    for (let i=particles.length-1;i>=0;i--){
+      const o = particles[i];
+      if (o.type !== 'pawn') continue;
+      o.x += o.vx*dt; o.y += o.vy*dt; o.rot += o.vr*dt; o.life -= dt;
+      if (o.life<=0 || o.x<-100 || o.x>W+100) particles.splice(i,1);
+    }
+    // normal particles (skip pawns which are handled above; but updateParticles will try to move them—so we need custom)
+    // simpler: filter pawn handling into updateParticles
+    updateParticles(particles, dt);
+    updateRings(rings, dt);
+    updateTexts(texts, dt);
+
+    if (Math.random()<0.35) emitAura(chessTeam);
+    if (Math.random()<0.35) emitAura(animeTeam);
+
+    animeTeam.forEach(f => {
+      f.trail.push({ x:f.x, y:f.y, pose:f.pose, life:0.18 });
+      for (let i=f.trail.length-1;i>=0;i--){
+        f.trail[i].life -= dt;
+        if (f.trail[i].life<=0) f.trail.splice(i,1);
+      }
+      if (f.trail.length>10) f.trail.shift();
+    });
+
+    flash = Math.max(0, flash-dt*2.4);
+    shake *= Math.pow(0.0015, dt);
+    shakeX = (Math.random()-0.5)*shake;
+    shakeY = (Math.random()-0.5)*shake;
+  }
+
+  function render(){
+    const gy = groundY, cx = W/2;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    ctx.clearRect(0,0,W,H);
+    drawSkyBase();
+    drawCheckerFloor();
+    drawHorizonGlow(120,200,255);
+
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
+
+    drawRings(rings);
+
+    if (animeBeam>0.01){
+      const hx = animeTeam[0].x-44*SC, hy = animeTeam[0].y-84*SC;
+      const tx = T<18.5 ? (chessTeam[0].x+80*SC) : cx;
+      const len = Math.max(10, (hx-tx)*Math.min(1, animeBeam*1.3));
+      drawBeam(hx, hy, Math.PI, len, 22*SC, animeTeam[0].glow, '#d8f6ff');
+    }
+    if (chessBeam>0.01){
+      const hx = chessTeam[0].x+30*SC, hy = chessTeam[0].y-50*SC;
+      const len = Math.max(10, (cx-hx)*Math.min(1, chessBeam*1.3));
+      drawGridBeam(hx, hy, 0, len, 22*SC, chessTeam[0].glow, '#fff8e0');
+    }
+    if (clash>1) drawClash(cx, gy-90*SC, clash);
+
+    if (queenBeam>0.01){
+      const qn = chessTeam[1];
+      drawBeam(qn.x, qn.y-40*SC, 0, W*0.30*queenBeam, 24*SC, qn.glow, '#f0e0ff');
+    }
+    if (orbitAmt>0.01){
+      drawOrbit(chessTeam[0].x, chessTeam[0].y-30*SC, 140*SC, orbitAmt, T*2);
+      drawOrbit(chessTeam[0].x, chessTeam[0].y-30*SC, 190*SC, orbitAmt*0.7, -T*1.5);
+    }
+    if (shieldAmt>0.01){
+      const bp = chessTeam[2];
+      drawShield(bp.x, bp.y-40*SC, 70*SC, shieldAmt, T*4);
+    }
+
+    animeTeam.forEach(f => {
+      for (let i=0;i<f.trail.length;i++){
+        const g = f.trail[i];
+        const a = (g.life/0.18)*0.28;
+        if (a<0.02) continue;
+        drawAnime(g.x, g.y, g.pose, SC*0.95, a, f.glow, f.glow, 0);
+      }
+    });
+
+    chessTeam.forEach(f => {
+      const extraScale = f.type==='king' ? kingScale*0.35 : 0;
+      const extraRot = f.type==='queen' ? f.swing*0.4 : 0;
+      drawChessPiece(f, 1, 1+extraScale, extraRot);
+    });
+
+    animeTeam.forEach(f => {
+      drawAnime(f.x, f.y, f.pose, SC*0.95, 1, f.glow, f.body, f.rot);
+      if (f.ball>0.01){
+        drawEnergyBall(f.x-40*SC, f.y-82*SC, 30*SC*f.ball, f.glow, '#fff');
+      }
+    });
+
+    // pawns (drawn from particles)
+    for (const o of particles){
+      if (o.type !== 'pawn') continue;
+      drawPawn(o.x, o.y, SC*1.15, o.life>0.4 ? chessTeam[0].body : 'rgba(255,215,106,0.5)', o.rot||0);
+    }
+
+    drawParticles(particles);
+    drawTexts(texts);
+
+    ctx.restore();
+
+    if (boardAmt>0.01) drawMiniBoard(cx, gy-80*SC, SC*1.4, boardAmt);
+
+    if (flash>0.004){
+      ctx.fillStyle = 'rgba(255,255,255,'+clamp(flash,0,1)+')';
+      ctx.fillRect(0,0,W,H);
+    }
+    const vg = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.32,W/2,H/2,Math.max(W,H)*0.78);
+    vg.addColorStop(0,'rgba(0,0,0,0)');
+    vg.addColorStop(1,'rgba(0,0,0,0.72)');
+    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
+
+    if (endFade>0.004){
+      ctx.fillStyle = 'rgba(3,5,11,'+endFade+')';
+      ctx.fillRect(0,0,W,H);
+    }
+    if (T<0.5){
+      const k = 1-T/0.5;
+      ctx.fillStyle = 'rgba(3,5,11,'+k+')';
+      ctx.fillRect(0,0,W,H);
+    }
+    if (T>=32){ reset(); }
+  }
+
+  return { update, render, reset };
+})();
+
+/* ==================== SCENE 2: UNITED vs MOSQUITO ==================== */
+const unitedScene = (function(){
+  let T = 0;
+  let particles = [], rings = [], texts = [];
+  let flash = 0, shake = 0, shakeX = 0, shakeY = 0;
+  let netShake = 0;
+  let ballVisible = false, ballX = 0, ballY = 0, ballRot = 0, ballGlow = 0;
+  let fired = {};
+
+  const mos = { x:0, y:0, rot:0, alpha:1, dizzy:0, trail:[] };
+  const players = [
+    { baseX:0.30, x:0, y:0, pose:'idle', aura:0, scale:1.00 },
+    { baseX:0.14, x:0, y:0, pose:'idle', aura:0, scale:0.92 },
+    { baseX:0.20, x:0, y:0, pose:'idle', aura:0, scale:0.86 }
+  ];
+
+  const PP = {
+    idle:  { head:[0,-128], neck:[0,-108], hip:[0,-62], lS:[-6,-106], lE:[-20,-82], lH:[-28,-56], rS:[6,-106], rE:[20,-82], rH:[28,-56], lK:[-10,-32], lF:[-14,-2], rK:[10,-32], rF:[14,-2] },
+    swat:  { head:[2,-128], neck:[2,-108], hip:[0,-62], lS:[-6,-106], lE:[-20,-82], lH:[-28,-56], rS:[6,-106], rE:[30,-110], rH:[52,-134], lK:[-10,-32], lF:[-14,-2], rK:[10,-32], rF:[14,-2] },
+    kick:  { head:[4,-128], neck:[2,-108], hip:[0,-62], lS:[-6,-106], lE:[-24,-96], lH:[-42,-98], rS:[6,-106], rE:[24,-88], rH:[36,-70], lK:[-10,-32], lF:[-16,-2], rK:[24,-52], rF:[48,-42] },
+    hurt:  { head:[-12,-122], neck:[-8,-104], hip:[0,-62], lS:[-14,-102], lE:[-32,-118], lH:[-38,-142], rS:[0,-102], rE:[20,-122], rH:[26,-144], lK:[-8,-32], lF:[-12,-2], rK:[12,-32], rF:[20,-2] },
+    celebrate: { head:[0,-130], neck:[0,-110], hip:[0,-64], lS:[-6,-108], lE:[-22,-132], lH:[-28,-158], rS:[6,-108], rE:[22,-132], rH:[28,-158], lK:[-10,-34], lF:[-14,-2], rK:[10,-34], rF:[14,-2] },
+    crouch:{ head:[2,-100], neck:[2,-82], hip:[0,-52], lS:[-6,-80], lE:[-24,-66], lH:[-30,-44], rS:[6,-80], rE:[24,-66], rH:[30,-44], lK:[-14,-28], lF:[-18,-2], rK:[14,-28], rF:[18,-2] },
+    jumpkick: { head:[4,-160], neck:[2,-140], hip:[0,-94], lS:[-6,-138], lE:[-24,-128], lH:[-40,-132], rS:[6,-138], rE:[24,-120], rH:[36,-102], lK:[-10,-64], lF:[-16,-34], rK:[24,-82], rF:[46,-72] }
+  };
+
+  function once(id, cond){
+    if (cond && !fired[id]) { fired[id] = true; return true; }
+    return false;
+  }
+  function reset(){
+    T = 0;
+    particles.length = 0; rings.length = 0; texts.length = 0;
+    mos.trail.length = 0;
+    fired = {}; flash = 0; shake = 0; netShake = 0;
+    ballVisible = false;
+  }
+
+  function drawPlayer(pl){
+    const P = PP[pl.pose] || PP.idle;
+    const skin = '#f0c9a0', kit = '#c8102e', shorts = '#ffffff', sock = '#111111';
+
+    ctx.save();
+    ctx.translate(pl.x, pl.y);
+    ctx.scale(pl.scale*SC, pl.scale*SC);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    if (pl.aura > 0.1){
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const ag = ctx.createRadialGradient(0,-70,10,0,-70,130);
+      ag.addColorStop(0,'rgba(255,80,60,'+(pl.aura*0.35)+')');
+      ag.addColorStop(1,'rgba(255,80,60,0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(0,-70,130,0,TAU); ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = skin; ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(P.hip[0],P.hip[1]-5); ctx.lineTo(P.lK[0],P.lK[1]); ctx.lineTo(P.lF[0],P.lF[1]);
+    ctx.stroke();
+
+    ctx.strokeStyle = sock; ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(P.lK[0],P.lK[1]);
+    ctx.lineTo(lerp(P.lK[0],P.lF[0],0.55), lerp(P.lK[1],P.lF[1],0.55));
+    ctx.stroke();
+
+    ctx.strokeStyle = skin; ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.moveTo(P.lS[0],P.lS[1]); ctx.lineTo(P.lE[0],P.lE[1]); ctx.lineTo(P.lH[0],P.lH[1]);
+    ctx.stroke();
+
+    ctx.strokeStyle = shorts; ctx.lineWidth = 22;
+    ctx.beginPath();
+    ctx.moveTo(P.hip[0],P.hip[1]-6); ctx.lineTo(P.hip[0],P.hip[1]+10);
+    ctx.stroke();
+
+    ctx.strokeStyle = kit; ctx.lineWidth = 28;
+    ctx.beginPath();
+    ctx.moveTo(P.neck[0],P.neck[1]+8); ctx.lineTo(P.hip[0],P.hip[1]-6);
+    ctx.stroke();
+
+    ctx.strokeStyle = skin; ctx.lineWidth = 13;
+    ctx.beginPath();
+    ctx.moveTo(P.hip[0],P.hip[1]-2); ctx.lineTo(P.rK[0],P.rK[1]); ctx.lineTo(P.rF[0],P.rF[1]);
+    ctx.stroke();
+
+    ctx.strokeStyle = sock; ctx.lineWidth = 13;
+    ctx.beginPath();
+    ctx.moveTo(P.rK[0],P.rK[1]);
+    ctx.lineTo(lerp(P.rK[0],P.rF[0],0.55), lerp(P.rK[1],P.rF[1],0.55));
+    ctx.stroke();
+
+    ctx.strokeStyle = skin; ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.moveTo(P.rS[0],P.rS[1]); ctx.lineTo(P.rE[0],P.rE[1]); ctx.lineTo(P.rH[0],P.rH[1]);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate((P.neck[0]+P.hip[0])/2+2, (P.neck[1]+P.hip[1])/2);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Tahoma,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
+    ctx.fillText('7', 0, 0);
+    ctx.restore();
+
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.arc(P.head[0],P.head[1],16,0,TAU); ctx.fill();
+
+    ctx.fillStyle = '#1a1a24';
+    ctx.beginPath(); ctx.arc(P.head[0],P.head[1]-3,16,Math.PI,0); ctx.fill();
+
+    if (pl.aura > 0.5){
+      ctx.globalAlpha = clamp((pl.aura-0.5)*0.6,0,0.7);
+      ctx.strokeStyle = '#ffdd55'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(P.head[0],P.head[1],20+Math.sin(T*10)*3,0,TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+  }
+
+  function starPath(cx,cy,r){
+    ctx.beginPath();
+    for (let i=0;i<8;i++){
+      const a = i*Math.PI/4 - Math.PI/2;
+      const rr = i%2 ? r*0.42 : r;
+      const px = cx+Math.cos(a)*rr, py = cy+Math.sin(a)*rr;
+      if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+  }
+
+  function drawMosquito(m){
+    for (let i=0;i<m.trail.length;i++){
+      const g = m.trail[i];
+      const a = (g.life/0.3)*0.35;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath(); ctx.arc(g.x, g.y, 3*SC*(g.life/0.3), 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.globalAlpha = m.alpha;
+    ctx.translate(m.x, m.y);
+    ctx.rotate(m.rot);
+    ctx.scale(SC*1.35, SC*1.35);
+
+    const flap = Math.sin(T*80)*0.7;
+    ctx.save(); ctx.globalAlpha = m.alpha*0.55; ctx.fillStyle = '#cfe8ff';
+    ctx.translate(-2,-8); ctx.rotate(-0.6+flap);
+    ctx.beginPath(); ctx.ellipse(-11,0,13,5,0,0,TAU); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = m.alpha*0.55; ctx.fillStyle = '#cfe8ff';
+    ctx.translate(2,-8); ctx.rotate(0.6-flap);
+    ctx.beginPath(); ctx.ellipse(11,0,13,5,0,0,TAU); ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#2a2a35'; ctx.strokeStyle = '#0a0a10'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(0,0,16,9,0,0,TAU); ctx.fill(); ctx.stroke();
+
+    ctx.strokeStyle = '#55556a'; ctx.lineWidth = 1.5;
+    for (let i=-1;i<=1;i++){
+      ctx.beginPath(); ctx.moveTo(i*5,-8); ctx.lineTo(i*5,8); ctx.stroke();
+    }
+
+    ctx.fillStyle = '#333340';
+    ctx.beginPath(); ctx.arc(-18,-2,7,0,TAU); ctx.fill();
+
+    ctx.fillStyle = '#ff3355'; ctx.shadowColor = '#ff3355'; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(-22,-5,3.5,0,TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(-22,2,3.5,0,TAU); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = '#1a1a22'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-25,0); ctx.lineTo(-40,0); ctx.stroke();
+
+    ctx.strokeStyle = '#1a1a22'; ctx.lineWidth = 1.5;
+    for (let i=0;i<3;i++){
+      const lx = 4+i*4;
+      ctx.beginPath();
+      ctx.moveTo(lx,6); ctx.lineTo(lx-2,14); ctx.lineTo(lx-6,16);
+      ctx.stroke();
+    }
+
+    if (m.dizzy > 0.1){
+      ctx.globalAlpha = m.alpha*m.dizzy;
+      ctx.fillStyle = '#ffe066'; ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 6;
+      for (let i=0;i<3;i++){
+        const a = T*6 + i*TAU/3;
+        starPath(-8+Math.cos(a)*16, -22+Math.sin(a)*7, 4);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+    }
+
+    ctx.restore();
+  }
+
+  function drawFootball(x,y,r,rot,glow){
+    ctx.save();
+    ctx.translate(x,y); ctx.rotate(rot);
+    if (glow>0.01){
+      ctx.globalCompositeOperation = 'lighter';
+      const gg = ctx.createRadialGradient(0,0,0,0,0,r*2.5);
+      gg.addColorStop(0,'rgba(255,230,120,'+(glow*0.6)+')');
+      gg.addColorStop(1,'rgba(255,230,120,0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.arc(0,0,r*2.5,0,TAU); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.shadowColor = '#fff'; ctx.shadowBlur = 14;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(0,0,r,0,TAU); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#1a1a22';
+    for (let i=0;i<5;i++){
+      const a = i*TAU/5 + rot*0.5;
+      ctx.beginPath(); ctx.arc(Math.cos(a)*r*0.55, Math.sin(a)*r*0.55, r*0.17, 0, TAU); ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(0,0,r*0.22,0,TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGoal(){
+    const gx = W*0.86, gw = W*0.12, gh = H*0.26, gy = groundY, top = gy-gh;
+    ctx.save();
+    ctx.fillStyle = 'rgba(180,210,240,0.05)';
+    ctx.fillRect(gx,top,gw,gh);
+    const skew = netShake>0 ? Math.sin(T*50)*netShake*0.25 : 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.30)'; ctx.lineWidth = 1;
+    for (let i=0;i<=10;i++){
+      const x = gx+(i/10)*gw;
+      ctx.beginPath(); ctx.moveTo(x,top); ctx.lineTo(x+skew,gy); ctx.stroke();
+    }
+    for (let j=0;j<=8;j++){
+      const y = top+(j/8)*gh;
+      ctx.beginPath(); ctx.moveTo(gx,y); ctx.lineTo(gx+gw,y+skew*0.15); ctx.stroke();
+    }
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 6*SC;
+    ctx.shadowColor = '#fff'; ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.moveTo(gx,gy); ctx.lineTo(gx,top); ctx.lineTo(gx+gw,top); ctx.lineTo(gx+gw,gy);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  function roundRect(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+  function drawScoreboard(){
+    const cx = W/2;
+    const bw = 300*SC, bh = 54*SC;
+    const bx = cx-bw/2, by = 20*SC;
+    ctx.save();
+    ctx.fillStyle = 'rgba(6,12,22,0.88)';
+    ctx.strokeStyle = '#ffdd55'; ctx.lineWidth = 2*SC;
+    ctx.shadowColor = '#ffdd55'; ctx.shadowBlur = 12;
+    roundRect(bx,by,bw,bh,10*SC); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+    const score = T>=21.0 ? '1 - 0' : '0 - 0';
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold '+(20*SC)+'px Tahoma,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
+    ctx.fillText('UTD '+score+' MOSQ', cx, by+bh/2);
+    ctx.restore();
+  }
+
+  function update(dt){
+    T += dt;
+    const p = T, gy = groundY, cx = W/2;
+
+    players.forEach(pl => { pl.x = W*pl.baseX; pl.y = gy; pl.pose='idle'; pl.aura=0; });
+    mos.x = W*0.62; mos.y = gy-H*0.22; mos.rot = 0;
+    mos.alpha = 1; mos.dizzy = 0;
+    ballVisible = false; ballGlow = 0;
+    netShake = Math.max(0, netShake-dt*3);
+
+    if (p < 2.2){
+      const k = clamp(p/2.2,0,1);
+      players[0].aura = k*0.4;
+      const mk = easeOut(clamp(p/1.5,0,1));
+      mos.x = lerp(W*1.1, W*0.62, mk);
+      mos.y = gy-H*0.22 + Math.sin(p*8)*15*SC;
+      mos.rot = Math.sin(p*6)*0.15;
+      if (once('title', p>0.4))
+        addText(texts, 'مانشستر يونايتد ضد البعوضة', cx, gy-H*0.42, 34*SC, '#fff', -0.03, 1.8);
+    }
+    else if (p < 4.4){
+      const t = p-2.2;
+      mos.x = W*0.62 + Math.sin(t*8)*55*SC;
+      mos.y = gy-H*0.22 + Math.sin(t*12)*35*SC;
+      mos.rot = Math.sin(t*8)*0.3;
+      if (t<0.7) players[0].pose='idle';
+      else if (t<1.3) players[0].pose='swat';
+      else players[0].pose='idle';
+      players[0].aura = 0.6;
+      if (once('swatW', t>0.7)){
+        addRing(rings, W*0.30+60*SC, gy-130*SC, 8, 130*SC, '#fff', 3, 0.4);
+        addText(texts, 'هوووب!', W*0.38, gy-260*SC, 30*SC, '#fff', 0.08, 0.7);
+      }
+      if (once('buzz1', t>1.5))
+        addText(texts, 'بزززز!', mos.x, mos.y-60*SC, 30*SC, '#ff5577', 0.1, 0.8);
+    }
+    else if (p < 6.6){
+      const t = p-4.4;
+      const targetX = W*0.14+15*SC, targetY = gy-115*SC;
+      if (t < 0.8){
+        const k = easeIn(clamp(t/0.8,0,1));
+        mos.x = lerp(W*0.62, targetX, k);
+        mos.y = lerp(gy-H*0.22, targetY, k);
+        mos.rot = -0.2;
+      } else if (t < 1.4){
+        mos.x = targetX; mos.y = targetY; mos.rot = -0.3;
+        players[1].pose='hurt';
+        players[1].y = gy - Math.sin((t-0.8)/0.6*Math.PI)*45*SC;
+        if (once('bite', t>0.9)){
+          flash = 0.3; shake = 10;
+          addText(texts, 'آي!!', W*0.14, gy-230*SC, 32*SC, '#fff', -0.1, 0.9);
+          addRing(rings, targetX, targetY, 5, 90*SC, '#ff5577', 3, 0.4);
+        }
+      } else {
+        const k = easeOut(clamp((t-1.4)/0.8,0,1));
+        mos.x = lerp(targetX, W*0.60, k);
+        mos.y = lerp(targetY, gy-H*0.25, k);
+        players[1].pose='hurt'; players[1].y = gy;
+      }
+      players[0].aura = 0.4;
+    }
+    else if (p < 9.0){
+      const t = p-6.6;
+      mos.x = W*0.60 + Math.sin(t*4)*40*SC;
+      mos.y = gy-H*0.25 + Math.sin(t*6)*30*SC;
+      mos.rot = Math.sin(t*4)*0.2;
+      const k = clamp(t/1.5,0,1);
+      players.forEach(pl => pl.aura = 0.5+k*1.5);
+      players[0].pose = 'crouch';
+      if (once('anger', t>0.5)) addText(texts, 'استعدوا!', W*0.22, gy-280*SC, 28*SC, '#ffdd55', 0.05, 1.0);
+    }
+    else if (p < 11.0){
+      const t = p-9.0;
+      if (t<0.5){ players[0].pose='crouch'; players[0].aura = 2.0+t*2; }
+      else { players[0].pose='kick'; players[0].aura = 2.5; }
+      if (t<0.8){ mos.x=W*0.60; mos.y=gy-H*0.25; mos.rot=0; }
+      else {
+        const k = clamp((t-0.8)/0.4,0,1);
+        mos.y = lerp(gy-H*0.25, gy-H*0.40, easeOut(k));
+        mos.x = W*0.60 + Math.sin((t-0.8)*30)*20*SC;
+        mos.rot = Math.sin((t-0.8)*20)*0.5;
+      }
+      if (t>0.5 && t<1.5){
+        const bk = (t-0.5)/1.0;
+        ballVisible = true;
+        ballX = lerp(W*0.36, W*0.94, bk);
+        ballY = gy-22*SC - Math.sin(bk*Math.PI)*40*SC;
+        ballRot = bk*20;
+        if (Math.random()<0.7)
+          spawn(particles, ballX, ballY, -rnd(150,400)*SC, rnd(-40,40)*SC, 0.3, rnd(1.5,3), '#ffe066');
+      } else if (t>=1.5){
+        ballVisible = true;
+        ballX = W*0.92; ballY = gy-34*SC;
+      }
+      if (once('shot1', t>0.55)) addText(texts, 'هوووب!', W*0.30, gy-270*SC, 30*SC, '#ffe066', 0.1, 0.8);
+      if (once('miss1', t>1.4)) addText(texts, 'أخطأ!', W*0.85, gy-200*SC, 26*SC, '#ff5577', -0.1, 0.9);
+    }
+    else if (p < 13.5){
+      const t = p-11.0;
+      mos.x = W*0.62 + Math.sin(t*10)*55*SC;
+      mos.y = gy-H*0.30 + Math.sin(t*14)*30*SC;
+      mos.rot = Math.sin(t*10)*0.4;
+      players[0].pose='idle'; players[0].aura = 0.8;
+      ballVisible = true; ballX = W*0.30+32*SC; ballY = gy-14*SC;
+      if (once('taunt', t>0.3)) addText(texts, 'بززززززز', mos.x, mos.y-70*SC, 30*SC, '#ff5577', 0.08, 1.0);
+    }
+    else if (p < 16.5){
+      const t = p-13.5, k = clamp(t/2.0,0,1);
+      mos.x = W*0.62; mos.y = gy-H*0.28 + Math.sin(t*3)*10*SC; mos.rot = 0;
+      players[0].pose='crouch'; players[0].aura = 1.5+k*3;
+      players[1].aura = 1.0+k*1.5;
+      players[2].aura = 1.0+k*1.5;
+      ballVisible = true; ballX = W*0.30+32*SC; ballY = gy-14*SC;
+      ballGlow = k;
+      if (Math.random()<0.8){
+        const a = Math.random()*TAU, d = rnd(80,220)*SC;
+        spawn(particles, players[0].x+Math.cos(a)*d, gy-100*SC+Math.sin(a)*d,
+              -Math.cos(a)*d*2, -Math.sin(a)*d*2, 0.4, rnd(1,3), '#ffdd55');
+      }
+      if (once('ultT', t>0.5)) addText(texts, 'الضربة القاضية!', W*0.30, gy-300*SC, 30*SC, '#ffdd55', 0, 1.2);
+    }
+    else if (p < 19.0){
+      const t = p-16.5;
+      const jumpH = Math.sin(clamp(t/1.0,0,1)*Math.PI)*90*SC;
+      players[0].y = gy-jumpH;
+      players[0].pose = t<0.4 ? 'crouch' : (t<1.2 ? 'jumpkick' : 'idle');
+      players[0].aura = 3.0;
+      mos.x = W*0.62 + Math.sin(t*10)*30*SC;
+      mos.y = gy-H*0.28 + Math.sin(t*15)*20*SC;
+      mos.rot = Math.sin(t*10)*0.3;
+      if (t>0.4 && t<1.6){
+        const bk = easeIn(clamp((t-0.4)/1.0,0,1));
+        ballVisible = true;
+        ballX = lerp(W*0.34, W*0.62, bk);
+        ballY = lerp(gy-70*SC, gy-H*0.28, bk);
+        ballRot = bk*40; ballGlow = 1;
+        for (let i=0;i<2;i++)
+          spawn(particles, ballX+rnd(-12,12)*SC, ballY+rnd(-12,12)*SC,
+                -rnd(200,500)*SC, rnd(-40,40)*SC, 0.3, rnd(1.5,4), '#ffdd55');
+      }
+      if (once('bike', t>0.4)) addText(texts, 'بايسكل كيك!', W*0.45, gy-350*SC, 32*SC, '#ffdd55', -0.05, 1.0);
+    }
+    else if (p < 20.5){
+      const t = p-19.0;
+      players[0].y = gy; players[0].pose='idle';
+      players[0].aura = 2.0*(1-t/1.5);
+      ballVisible = false;
+      const k = clamp(t/1.2,0,1);
+      mos.rot = t*15;
+      mos.x = W*0.62 + Math.sin(t*10)*40*SC;
+      mos.y = gy-H*0.28 + k*H*0.13;
+      mos.dizzy = k;
+      if (once('hit', true)){
+        flash = 1.2; shake = 40;
+        addRing(rings, W*0.62, gy-H*0.28, 10, 320*SC, '#fff', 8, 0.6);
+        addRing(rings, W*0.62, gy-H*0.28, 10, 220*SC, '#ffdd55', 5, 0.8);
+        addText(texts, 'ドン!!', W*0.62, gy-H*0.44, 58*SC, '#fff', -0.1, 0.9);
+        addText(texts, 'إصابة مباشرة!', W*0.62, gy-H*0.54, 26*SC, '#ffdd55', 0.05, 1.0);
+        for (let i=0;i<55;i++){
+          const a = Math.random()*TAU, sp = rnd(200,900)*SC;
+          spawn(particles, W*0.62, gy-H*0.28, Math.cos(a)*sp, Math.sin(a)*sp,
+                rnd(0.3,0.8), rnd(1.5,4), i%2?'#fff':'#ffdd55');
+        }
+      }
+    }
+    else if (p < 22.5){
+      const t = p-20.5;
+      players[0].pose='idle'; players[0].aura = 1.0;
+      const k = clamp(t/1.5,0,1);
+      mos.x = W*0.62 + t*20*SC;
+      mos.y = lerp(gy-H*0.15, gy-22*SC, easeIn(k));
+      mos.rot = t*8; mos.dizzy = 1;
+      ballVisible = true;
+      const bk = easeOut(clamp(t/1.0,0,1));
+      ballX = lerp(W*0.62, W*0.92, bk);
+      ballY = lerp(gy-H*0.28, gy-50*SC, bk);
+      ballRot = bk*30;
+      if (t>0.8 && netShake<5) netShake = 22;
+      if (once('goal', t>1.0)){
+        flash = 0.7; shake = 30;
+        addRing(rings, W*0.92, gy-90*SC, 10, 420*SC, '#fff', 6, 0.7);
+        addText(texts, 'GOAL!', cx, gy-H*0.44, 80*SC, '#ffdd55', -0.05, 1.6);
+        addText(texts, 'هدف!', cx, gy-H*0.32, 36*SC, '#fff', 0.05, 1.4);
+      }
+    }
+    else {
+      const t = p-22.5;
+      const k = clamp(t/1.5,0,1);
+      players[0].pose='celebrate';
+      players[0].aura = 1.5*(1-k*0.5);
+      players[0].y = gy - Math.abs(Math.sin(t*4))*22*SC;
+      players[1].pose = 'celebrate';
+      players[2].pose = 'celebrate';
+      mos.x = W*0.62 + t*18*SC; mos.y = gy-22*SC;
+      mos.rot = t*3; mos.dizzy = 1;
+      mos.alpha = 1-k*0.4;
+      ballVisible = true; ballX = W*0.90; ballY = gy-30*SC;
+      if (once('final', t>0.4)){
+        addText(texts, 'فاز مانشستر يونايتد!', cx, gy-H*0.42, 32*SC, '#ff4444', -0.03, 1.6);
+        addText(texts, '1 - 0', cx, gy-H*0.30, 46*SC, '#fff', 0.05, 1.8);
+        addText(texts, 'البعوضة خسرت! 😂', cx, gy-H*0.20, 26*SC, '#ffdd55', 0, 1.6);
+      }
+      if (Math.random()<0.5){
+        const cols = ['#ffdd55','#ff4444','#fff','#4fd8ff'];
+        spawn(particles, rnd(0,W), rnd(0,H*0.5), rnd(-50,50)*SC, rnd(50,150)*SC, 1.5, rnd(2,4), cols[Math.floor(Math.random()*4)]);
+      }
+    }
+
+    mos.trail.push({ x:mos.x, y:mos.y, life:0.3 });
+    for (let i=mos.trail.length-1;i>=0;i--){
+      mos.trail[i].life -= dt;
+      if (mos.trail[i].life<=0) mos.trail.splice(i,1);
+    }
+    if (mos.trail.length>16) mos.trail.shift();
+
+    updateParticles(particles, dt);
+    updateRings(rings, dt);
+    updateTexts(texts, dt);
+
+    flash = Math.max(0, flash-dt*2.4);
+    shake *= Math.pow(0.0015, dt);
+    shakeX = (Math.random()-0.5)*shake;
+    shakeY = (Math.random()-0.5)*shake;
+  }
+
+  function render(){
+    const gy = groundY, cx = W/2;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    ctx.clearRect(0,0,W,H);
+    drawSkyBase();
+    drawPitchFloor();
+    drawHorizonGlow(180,240,200);
+
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
+
+    drawGoal();
+    drawRings(rings);
+
+    const sorted = players.slice().sort((a,b) => a.scale-b.scale);
+    sorted.forEach(pl => drawPlayer(pl));
+
+    if (ballVisible){
+      const shA = clamp(0.35-(gy-14*SC-ballY)/(H*0.4)*0.35, 0.05, 0.35);
+      ctx.save();
+      ctx.globalAlpha = shA; ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.ellipse(ballX, gy+2, 18*SC, 5*SC, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+    if (ballVisible) drawFootball(ballX, ballY, 14*SC, ballRot, ballGlow);
+
+    drawMosquito(mos);
+    drawParticles(particles);
+    drawTexts(texts);
+
+    ctx.restore();
+
+    drawScoreboard();
+
+    if (flash>0.004){
+      ctx.fillStyle = 'rgba(255,255,255,'+clamp(flash,0,1)+')';
+      ctx.fillRect(0,0,W,H);
+    }
+    const vg = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.32,W/2,H/2,Math.max(W,H)*0.78);
+    vg.addColorStop(0,'rgba(0,0,0,0)');
+    vg.addColorStop(1,'rgba(0,0,0,0.75)');
+    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
+
+    if (T<0.5){
+      const k = 1-T/0.5;
+      ctx.fillStyle = 'rgba(3,5,11,'+k+')';
+      ctx.fillRect(0,0,W,H);
+    }
+    if (T>25.5){
+      const k = clamp((T-25.5)/1.0,0,1);
+      ctx.fillStyle = 'rgba(3,5,11,'+k+')';
+      ctx.fillRect(0,0,W,H);
+    }
+    if (T>=26.5){ reset(); }
+  }
+
+  return { update, render, reset };
+})();
+
+/* ==================== SCENE MANAGER ==================== */
+const scenes = { chess: chessScene, united: unitedScene };
+let currentScene = null;
+let inMenu = true;
+let last = performance.now();
+
+function selectScene(name){
+  currentScene = scenes[name];
+  if (!currentScene) return;
+  currentScene.reset();
+  inMenu = false;
+  menuEl.classList.add('hidden');
+  backBtn.classList.add('visible');
+}
+function showMenu(){
+  inMenu = true;
+  currentScene = null;
+  menuEl.classList.remove('hidden');
+  backBtn.classList.remove('visible');
 }
 
-/* ==================== LOOP ==================== */
+document.querySelectorAll('[data-scene]').forEach(btn => {
+  btn.addEventListener('click', () => selectScene(btn.dataset.scene));
+});
+backBtn.addEventListener('pointerdown', e => e.stopPropagation());
+backBtn.addEventListener('click', e => { e.stopPropagation(); showMenu(); });
+
+cvs.addEventListener('pointerdown', () => {
+  if (!inMenu && currentScene) currentScene.reset();
+});
+
+/* ==================== MAIN LOOP ==================== */
 function frame(now){
-  const dt = Math.min((now - last)/1000, 0.05);
+  const dt = Math.min((now-last)/1000, 0.05);
   last = now;
-  T += dt;
-  if (T >= LOOP){ T -= LOOP; resetScene(); }
-  update(dt);
-  render();
+  T_global += dt;
+
+  if (inMenu){
+    drawMenuBG();
+  } else if (currentScene){
+    currentScene.update(dt);
+    currentScene.render();
+  }
+
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
