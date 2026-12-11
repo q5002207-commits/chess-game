@@ -1,821 +1,936 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="dark">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>إدارة بطولة الشطرنج - دوري 6 لاعبين</title>
-    <!-- تحميل خط Cairo من Google Fonts -->
+    <title>كش مات: الشطرنج ضد بطل الأنمي</title>
+    <!-- استدعاء خطوط عربية عصرية ودرامية -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <!-- تحميل Tailwind CSS -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        cairo: ['Cairo', 'sans-serif'],
-                    },
-                    colors: {
-                        chess: {
-                            bg: '#161512',
-                            card: '#262421',
-                            cardHover: '#302e2a',
-                            border: '#3c3934',
-                            green: '#81b64c',
-                            greenHover: '#95c95e',
-                            gold: '#e5a93c',
-                            silver: '#a8b2bd',
-                            bronze: '#cd7f32',
-                            text: '#bababa',
-                            textLight: '#ffffff'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
     <style>
+        :root {
+            --gold: #f59e0b;
+            --gold-bright: #fde047;
+            --anime-crimson: #ef4444;
+            --anime-cyan: #06b6d4;
+            --obsidian: #09090b;
+        }
+
         body {
-            font-family: 'Cairo', sans-serif;
-            background-color: #161512;
-            color: #e2e2e2;
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            background-color: var(--obsidian);
+            color: #f8fafc;
             overflow-x: hidden;
+            user-select: none;
         }
-        /* تخصيص شريط التمرير */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
+
+        /* تأثير اهتزاز الشاشة عند الضربات القوية */
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-8px, 6px) rotate(-0.8deg); }
+            30% { transform: translate(8px, -6px) rotate(0.8deg); }
+            45% { transform: translate(-6px, -4px) rotate(-0.4deg); }
+            60% { transform: translate(6px, 4px) rotate(0.4deg); }
+            75% { transform: translate(-3px, 2px) rotate(0deg); }
         }
-        ::-webkit-scrollbar-track {
-            background: #161512;
+
+        .shake-active {
+            animation: screenShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
         }
-        ::-webkit-scrollbar-thumb {
-            background: #3c3934;
-            border-radius: 4px;
+
+        /* تأثير وميض الاصطدام */
+        @keyframes impactFlash {
+            0% { opacity: 0.85; }
+            100% { opacity: 0; }
         }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #81b64c;
+
+        .flash-overlay {
+            pointer-events: none;
+            animation: impactFlash 0.35s ease-out forwards;
         }
-        /* تأثير احتفالي */
-        @keyframes pulseGlow {
-            0%, 100% { box-shadow: 0 0 15px rgba(229, 169, 60, 0.25); }
-            50% { box-shadow: 0 0 30px rgba(229, 169, 60, 0.55); }
+
+        /* توهج ذهبي للنصوص والحدود */
+        .gold-glow {
+            text-shadow: 0 0 15px rgba(245, 158, 11, 0.7), 0 0 30px rgba(253, 224, 71, 0.4);
         }
-        .champion-card {
-            animation: pulseGlow 3s infinite ease-in-out;
+
+        .crimson-glow {
+            text-shadow: 0 0 15px rgba(239, 68, 68, 0.8), 0 0 30px rgba(6, 182, 212, 0.5);
         }
-        .piece-white {
-            color: #ffffff;
-            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+
+        /* خطوط السرعة الخلفية للأنمي */
+        .speed-lines {
+            background: repeating-conic-gradient(
+                from 0deg at 20% 50%,
+                rgba(239, 68, 68, 0.08) 0deg 2deg,
+                transparent 2deg 12deg
+            );
         }
-        .piece-black {
-            color: #1a1917;
-            text-shadow: 0 0 2px rgba(255,255,255,0.7);
+
+        /* تخصيص الأزرار السينمائية */
+        .btn-tactical {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-tactical:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px -4px rgba(245, 158, 11, 0.45);
+        }
+        .btn-tactical:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+        .btn-tactical:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* إطار اللوحة */
+        .arena-frame {
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.9), inset 0 0 30px rgba(245, 158, 11, 0.12);
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between selection:bg-chess-green selection:text-white">
+<body class="min-h-screen flex flex-col justify-between bg-gradient-to-b from-zinc-950 via-neutral-950 to-black">
 
-    <!-- الشريط العلوي (Header) -->
-    <header class="bg-chess-card border-b border-chess-border sticky top-0 z-30 shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-chess-green to-emerald-700 flex items-center justify-center text-2xl text-white shadow-md">
-                    ♔
+    <!-- طبقة الوميض السينمائي عند الضربات -->
+    <div id="flashLayer" class="fixed inset-0 bg-white opacity-0 z-50 pointer-events-none"></div>
+
+    <!-- الهيدر العلوي: شريط الحالة ومستوى الطاقة -->
+    <header class="w-full max-w-6xl mx-auto px-4 pt-4 pb-2">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-3 bg-zinc-900/80 border border-zinc-800 backdrop-blur-md rounded-2xl p-3 sm:p-4 shadow-2xl">
+            
+            <!-- بطاقة خصم الأنمي -->
+            <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start bg-red-950/30 border border-red-500/30 rounded-xl px-4 py-2">
+                <div class="flex items-center gap-2.5">
+                    <div id="animeBadge" class="w-10 h-10 rounded-full bg-gradient-to-tr from-red-600 to-cyan-400 flex items-center justify-center shadow-lg shadow-red-500/30 animate-pulse">
+                        <span class="text-xl">⚡</span>
+                    </div>
+                    <div>
+                        <div class="text-xs text-red-300 font-bold">بطل الشونين الخارق</div>
+                        <div class="text-sm sm:text-base font-black text-white tracking-wide">كايتو — طور الغضب</div>
+                    </div>
                 </div>
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">بطولة الشطرنج السداسية</h1>
-                    <p class="text-xs text-chess-text">نظام الدوري الكامل (Round Robin) • 5 جولات • 15 مباراة</p>
+                <div class="text-left mr-3">
+                    <div class="text-[10px] text-zinc-400 uppercase">مستوى الطاقة (KI)</div>
+                    <div id="animePower" class="text-base sm:text-lg font-black font-mono text-red-400 crimson-glow transition-all duration-300">9,999,999+</div>
                 </div>
             </div>
 
-            <!-- شريط التقدم وأزرار التحكم السريعة -->
-            <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-                <div class="flex flex-col items-end min-w-[140px]">
-                    <div class="flex justify-between w-full text-xs mb-1 font-semibold">
-                        <span class="text-chess-text">نسبة الإنجاز</span>
-                        <span id="progress-text" class="text-chess-green">0 / 15 مباراة</span>
+            <!-- عنوان المواجهة في المنتصف -->
+            <div class="text-center">
+                <span class="inline-block px-3 py-0.5 text-[11px] font-bold tracking-widest uppercase rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30 mb-1">
+                    نـزال الـقـوانـيـن
+                </span>
+                <h1 class="text-lg sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-500">
+                    المنطق الهندسي <span class="text-zinc-500 mx-1">VS</span> فوضى الأنمي
+                </h1>
+            </div>
+
+            <!-- بطاقة جيش الشطرنج -->
+            <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end bg-amber-950/25 border border-amber-500/30 rounded-xl px-4 py-2">
+                <div class="text-right ml-3">
+                    <div class="text-[10px] text-zinc-400">نسبة السيطرة التكتيكية</div>
+                    <div id="chessControl" class="text-base sm:text-lg font-black font-mono text-amber-400 gold-glow">12%</div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <div class="text-left">
+                        <div class="text-xs text-amber-300 font-bold">الأسطول الملكي</div>
+                        <div class="text-sm sm:text-base font-black text-white">64 مربع من الحسم</div>
                     </div>
-                    <div class="w-full h-2.5 bg-chess-bg rounded-full overflow-hidden border border-chess-border">
-                        <div id="progress-bar" class="h-full bg-chess-green transition-all duration-500 ease-out" style="width: 0%"></div>
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-600 to-yellow-300 flex items-center justify-center text-zinc-950 font-black text-xl shadow-lg shadow-amber-500/30">
+                        ♔
                     </div>
                 </div>
-
-                <button onclick="openPlayersModal()" class="px-3.5 py-2 rounded-xl bg-chess-cardHover hover:bg-chess-border text-white text-xs sm:text-sm font-bold border border-chess-border transition flex items-center gap-1.5" title="تعديل أسماء اللاعبين">
-                    <span>✎</span>
-                    <span class="hidden md:inline">اللاعبون</span>
-                </button>
-
-                <button onclick="confirmReset()" class="px-3.5 py-2 rounded-xl bg-red-950/60 hover:bg-red-900/80 text-red-300 text-xs sm:text-sm font-bold border border-red-800/60 transition flex items-center gap-1.5" title="إعادة ضبط البطولة">
-                    <span>↺</span>
-                    <span class="hidden md:inline">إعادة ضبط</span>
-                </button>
             </div>
+
         </div>
     </header>
 
-    <!-- المحتوى الرئيسي -->
-    <main class="max-w-7xl mx-auto w-full px-4 py-6 flex-grow space-y-6">
+    <!-- منطقة الساحة الرئيسية (Canvas + الترجمة السينمائية) -->
+    <main id="arenaContainer" class="w-full max-w-6xl mx-auto px-4 my-2 flex-1 flex flex-col items-center justify-center relative">
+        
+        <!-- إطار ساحة المعركة -->
+        <div id="canvasWrapper" class="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[62vh] rounded-2xl overflow-hidden border-2 border-zinc-800 arena-frame bg-zinc-950 speed-lines">
+            <canvas id="battleCanvas" class="w-full h-full block"></canvas>
 
-        <!-- بطاقة إعلان البطل (تظهر عند اكتمال الـ 15 مباراة) -->
-        <section id="champion-banner" class="hidden champion-card bg-gradient-to-br from-[#2b261d] via-chess-card to-[#201e1a] border-2 border-chess-gold/70 rounded-2xl p-6 text-center relative overflow-hidden">
-            <div class="absolute top-2 right-4 text-4xl opacity-15 select-none">♔ ♕ ♖</div>
-            <div class="absolute bottom-2 left-4 text-4xl opacity-15 select-none">♗ ♘ ♙</div>
-            
-            <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-chess-gold/20 text-chess-gold text-xs font-bold mb-3 border border-chess-gold/40">
-                <span>🏆</span>
-                <span>اكتملت جميع مباريات البطولة!</span>
-            </div>
-            
-            <h2 class="text-2xl sm:text-3xl font-black text-white mb-6">منصة التتويج النهائية</h2>
-            
-            <div id="podium-container" class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto mb-6">
-                <!-- يتم تعبئتها ديناميكياً -->
+            <!-- شارة المرحلة الحالية أعلى الساحة -->
+            <div class="absolute top-3 right-3 bg-black/75 backdrop-blur-md border border-zinc-700/80 px-3.5 py-1.5 rounded-xl flex items-center gap-2">
+                <span id="phaseDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+                <span id="phaseTitle" class="text-xs sm:text-sm font-bold text-zinc-200">الاستعداد: الرقعة جاهزة</span>
             </div>
 
-            <div class="flex flex-wrap justify-center gap-3">
-                <button onclick="copySummaryToClipboard()" class="px-6 py-3 rounded-xl bg-chess-green hover:bg-chess-greenHover text-white font-bold text-sm shadow-lg transition flex items-center gap-2">
-                    <span>📋</span>
-                    <span>نسخ ملخص النتائج للمشاركة (واتساب / ديسكورد)</span>
+            <!-- شريط الترجمة السينمائية (Subtitles) أسفل الساحة -->
+            <div class="absolute bottom-3 inset-x-3 sm:inset-x-12 pointer-events-none flex justify-center">
+                <div id="subtitleBox" class="bg-black/85 backdrop-blur-md border border-amber-500/40 px-5 py-2.5 sm:py-3 rounded-2xl text-center max-w-2xl shadow-2xl transition-all duration-300">
+                    <p id="subtitleText" class="text-sm sm:text-lg font-bold text-amber-100 leading-relaxed">
+                        "لا يهم كم تبلغ سرعتك أو حجم طاقتك... بمجرد دخولك الرقعة، أنت تخضع لقوانين الحساب."
+                    </p>
+                </div>
+            </div>
+
+            <!-- شاشة الفوز النهائية (كش مات) -->
+            <div id="victoryBanner" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20 transition-all duration-500">
+                <div class="px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs sm:text-sm font-bold mb-2 tracking-widest">
+                    انتهى النزال بلا أي مخرج
+                </div>
+                <h2 class="text-4xl sm:text-6xl md:text-7xl font-black text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-600 gold-glow mb-2">
+                    كش مات — CHECKMATE
+                </h2>
+                <p class="text-zinc-200 text-sm sm:text-lg max-w-lg mb-6 font-medium">
+                    السرعة والانفجارات انهارت أمام هندسة المربعات. الملك يقف شامخاً دون خدش واحد!
+                </p>
+                <button onclick="resetBattle()" class="btn-tactical px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-zinc-950 font-black text-sm sm:text-base shadow-lg shadow-amber-500/30 cursor-pointer">
+                    إعادة المشهد من البداية ↻
                 </button>
             </div>
-        </section>
-
-        <!-- الشبكة الرئيسية: جدول الترتيب + جدول المباريات -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            
-            <!-- العمود الأيمن: جدول الترتيب المباشر (Live Standings) -->
-            <section class="lg:col-span-5 bg-chess-card border border-chess-border rounded-2xl shadow-xl overflow-hidden lg:sticky lg:top-24">
-                <div class="p-4 bg-[#201e1b] border-b border-chess-border flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xl text-chess-gold">♕</span>
-                        <h2 class="text-lg font-extrabold text-white">جدول الترتيب المباشر</h2>
-                    </div>
-                    <span class="text-[11px] text-chess-text bg-chess-bg px-2.5 py-1 rounded-lg border border-chess-border">تحديث تلقائي</span>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full text-right border-collapse">
-                        <thead>
-                            <tr class="bg-chess-bg/70 text-chess-text text-xs border-b border-chess-border">
-                                <th class="py-3 px-3 text-center w-12">#</th>
-                                <th class="py-3 px-2">اللاعب</th>
-                                <th class="py-3 px-2 text-center" title="عدد المباريات الملعوبة">لعب</th>
-                                <th class="py-3 px-2 text-center text-emerald-400" title="فوز">ف</th>
-                                <th class="py-3 px-2 text-center text-amber-400" title="تعادل">ت</th>
-                                <th class="py-3 px-2 text-center text-rose-400" title="خسارة">خ</th>
-                                <th class="py-3 px-2 text-center" title="نقاط كسر التعادل سونبورن-بيرغر">SB</th>
-                                <th class="py-3 px-3 text-center font-extrabold text-white">النقاط</th>
-                            </tr>
-                        </thead>
-                        <tbody id="standings-body" class="divide-y divide-chess-border/60 text-sm">
-                            <!-- صفوف الترتيب تُولد عبر JS -->
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- شرح قواعد كسر التعادل -->
-                <div class="p-3.5 bg-chess-bg/50 border-t border-chess-border text-[11px] text-chess-text space-y-1">
-                    <p class="font-bold text-gray-300">معايير كسر التعادل بالترتيب:</p>
-                    <p>1. إجمالي النقاط (فوز = 1، تعادل = 0.5، خسارة = 0)</p>
-                    <p>2. نتيجة المواجهة المباشرة بين اللاعبين المتعادلين</p>
-                    <p>3. نقاط سونبورن-بيرغر (SB) ثم عدد الانتصارات</p>
-                </div>
-            </section>
-
-            <!-- العمود الأيسر: جدول المباريات والجولات -->
-            <section class="lg:col-span-7 space-y-4">
-                <!-- شريط فلترة الجولات -->
-                <div class="bg-chess-card border border-chess-border rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 shadow-md">
-                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 w-full sm:w-auto" id="round-filters">
-                        <button onclick="setRoundFilter('all')" data-round="all" class="filter-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-chess-green text-white">
-                            كل الجولات (15)
-                        </button>
-                        <button onclick="setRoundFilter(1)" data-round="1" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-chess-bg text-chess-text hover:text-white">
-                            الجولة 1
-                        </button>
-                        <button onclick="setRoundFilter(2)" data-round="2" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-chess-bg text-chess-text hover:text-white">
-                            الجولة 2
-                        </button>
-                        <button onclick="setRoundFilter(3)" data-round="3" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-chess-bg text-chess-text hover:text-white">
-                            الجولة 3
-                        </button>
-                        <button onclick="setRoundFilter(4)" data-round="4" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-chess-bg text-chess-text hover:text-white">
-                            الجولة 4
-                        </button>
-                        <button onclick="setRoundFilter(5)" data-round="5" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-chess-bg text-chess-text hover:text-white">
-                            الجولة 5
-                        </button>
-                    </div>
-                </div>
-
-                <!-- حاوية عرض الجولات والمباريات -->
-                <div id="rounds-container" class="space-y-5">
-                    <!-- يتم توليد الجولات هنا عبر JS -->
-                </div>
-            </section>
         </div>
+
     </main>
 
-    <!-- التذييل -->
-    <footer class="bg-chess-card border-t border-chess-border py-4 mt-8 text-center text-xs text-chess-text">
-        <p>جميع النتائج تُحفظ تلقائياً في متصفحك • نظام دوري كامل متوازن الألوان (أبيض / أسود)</p>
+    <!-- لوحة التحكم السفلية -->
+    <footer class="w-full max-w-6xl mx-auto px-4 pb-5 pt-2">
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 sm:p-4 backdrop-blur-md shadow-xl flex flex-col gap-3">
+            
+            <!-- أزرار التشغيل الرئيسية -->
+            <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4">
+                <button id="btnPlayAll" onclick="startCinematicSequence()" class="btn-tactical flex-1 sm:flex-none px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-zinc-950 font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-amber-500/25 cursor-pointer">
+                    <span>▶</span>
+                    <span>تشغيل المعركة السينمائية الكاملة</span>
+                </button>
+
+                <button id="btnNextStep" onclick="nextStepManual()" class="btn-tactical px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer">
+                    <span>الخطوة التالية</span>
+                    <span>⏭</span>
+                </button>
+
+                <button id="btnReset" onclick="resetBattle()" class="btn-tactical px-4 py-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-sm sm:text-base cursor-pointer">
+                    إعادة ↻
+                </button>
+            </div>
+
+            <!-- أزرار الحركات التكتيكية الفردية للاستعراض المباشر -->
+            <div class="border-t border-zinc-800/80 pt-3">
+                <div class="text-center text-[11px] text-zinc-400 mb-2 font-bold">
+                    أو استعرض كل ضربة تكتيكية بشكل مستقل أمام صديقك:
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    <button onclick="triggerPhase(1)" class="btn-tactical py-2.5 px-3 rounded-xl bg-red-950/40 hover:bg-red-900/50 border border-red-500/30 text-red-200 text-xs sm:text-sm font-bold cursor-pointer">
+                        1. اندفاع الأنمي ⚡
+                    </button>
+                    <button onclick="triggerPhase(2)" class="btn-tactical py-2.5 px-3 rounded-xl bg-zinc-800/90 hover:bg-amber-950/40 border border-amber-500/30 text-amber-200 text-xs sm:text-sm font-bold cursor-pointer">
+                        2. قنص الفيل والحصان ♞
+                    </button>
+                    <button onclick="triggerPhase(3)" class="btn-tactical py-2.5 px-3 rounded-xl bg-zinc-800/90 hover:bg-amber-950/40 border border-amber-500/30 text-amber-200 text-xs sm:text-sm font-bold cursor-pointer">
+                        3. جدار القلعة والترقية ♜
+                    </button>
+                    <button onclick="triggerPhase(4)" class="btn-tactical py-2.5 px-3 rounded-xl bg-zinc-800/90 hover:bg-amber-950/40 border border-amber-500/30 text-amber-200 text-xs sm:text-sm font-bold cursor-pointer">
+                        4. قفص الوزيرين ♛
+                    </button>
+                    <button onclick="triggerPhase(5)" class="btn-tactical col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-600/30 to-yellow-500/30 hover:from-amber-600/50 hover:to-yellow-500/50 border border-amber-400/60 text-yellow-200 text-xs sm:text-sm font-black cursor-pointer">
+                        5. الحسم: كش مات ♔
+                    </button>
+                </div>
+            </div>
+
+        </div>
     </footer>
-
-    <!-- نافذة إعداد وتعديل أسماء اللاعبين (Modal) -->
-    <div id="players-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-chess-card border border-chess-border rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
-            <div class="flex items-center justify-between mb-4 pb-3 border-b border-chess-border">
-                <div class="flex items-center gap-2">
-                    <span class="text-2xl text-chess-green">♘</span>
-                    <h3 class="text-lg font-extrabold text-white">أسماء المشاركين (6 لاعبين)</h3>
-                </div>
-                <button onclick="closePlayersModal()" class="text-chess-text hover:text-white text-xl font-bold px-2">✕</button>
-            </div>
-            
-            <p class="text-xs text-chess-text mb-4">أدخل أسماء اللاعبين الستة. تعديل الأسماء يحافظ على نتائج المباريات المسجلة دون مسحها.</p>
-            
-            <form id="players-form" onsubmit="savePlayerNames(event)" class="space-y-3">
-                <div id="player-inputs-list" class="space-y-2.5">
-                    <!-- حقول الإدخال الـ 6 -->
-                </div>
-                
-                <div class="pt-4 flex items-center justify-end gap-2.5 border-t border-chess-border mt-4">
-                    <button type="button" onclick="closePlayersModal()" class="px-4 py-2.5 rounded-xl bg-chess-bg hover:bg-chess-border text-chess-text text-xs font-bold transition">
-                        إلغاء
-                    </button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-chess-green hover:bg-chess-greenHover text-white text-xs font-bold shadow-lg transition">
-                        حفظ الأسماء وتحديث الجدول
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- نافذة تأكيد إعادة الضبط (Custom Confirm Modal بدلاً من confirm الممنوعة) -->
-    <div id="reset-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-chess-card border border-red-800/70 rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
-            <div class="w-12 h-12 rounded-full bg-red-950 text-red-400 flex items-center justify-center text-2xl mx-auto mb-3 border border-red-800">
-                ⚠️
-            </div>
-            <h3 class="text-lg font-extrabold text-white mb-2">إعادة ضبط البطولة بالكامل؟</h3>
-            <p class="text-xs text-chess-text mb-6 leading-relaxed">سيتم مسح جميع نتائج المباريات المسجلة والبدء من جديد (0 - 0). هل أنت متأكد؟</p>
-            <div class="flex justify-center gap-3">
-                <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl bg-chess-bg hover:bg-chess-border text-white text-xs font-bold transition flex-1">
-                    تراجع
-                </button>
-                <button onclick="executeReset()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition flex-1">
-                    نعم، امسح النتائج
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- إشعار منبثق (Toast Notification) -->
-    <div id="toast" class="fixed bottom-5 left-5 z-50 bg-chess-green text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-bold flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-        <span id="toast-icon">✓</span>
-        <span id="toast-msg">تم الحفظ بنجاح</span>
-    </div>
 
     <script>
         /**
-         * مفتاح التخزين المحلي في المتصفح
+         * محرك معركة الشطرنج ضد بطل الأنمي
+         * يرسم رقعة 8×8 ثلاثية الأبعاد مائلة (Isometric/Perspective Grid)
+         * مع مؤثرات فيزيائية، جزيئات طاقة، مسارات هندسية، وتحريك سلس للقطع.
          */
-        const STORAGE_KEY = 'chess_tournament_6p_v1';
 
-        /**
-         * جدول الدوري الكامل لـ 6 لاعبين (Round Robin - Berger Tables)
-         * مصمم بحيث يلعب كل لاعب 5 مباريات (مرة ضد كل منافس) مع توازن مثالي للألوان (أبيض / أسود)
-         * الأرقام تمثل فهرس اللاعبين من 0 إلى 5
-         */
-        const ROUND_ROBIN_SCHEDULE = [
-            // الجولة 1
-            { id: 'm1', round: 1, white: 0, black: 5, result: null },
-            { id: 'm2', round: 1, white: 1, black: 4, result: null },
-            { id: 'm3', round: 1, white: 2, black: 3, result: null },
-            // الجولة 2
-            { id: 'm4', round: 2, white: 5, black: 3, result: null },
-            { id: 'm5', round: 2, white: 4, black: 2, result: null },
-            { id: 'm6', round: 2, white: 0, black: 1, result: null },
-            // الجولة 3
-            { id: 'm7', round: 3, white: 1, black: 5, result: null },
-            { id: 'm8', round: 3, white: 2, black: 0, result: null },
-            { id: 'm9', round: 3, white: 3, black: 4, result: null },
-            // الجولة 4
-            { id: 'm10', round: 4, white: 5, black: 4, result: null },
-            { id: 'm11', round: 4, white: 0, black: 3, result: null },
-            { id: 'm12', round: 4, white: 1, black: 2, result: null },
-            // الجولة 5
-            { id: 'm13', round: 5, white: 2, black: 5, result: null },
-            { id: 'm14', round: 5, white: 3, black: 1, result: null },
-            { id: 'm15', round: 5, white: 4, black: 0, result: null }
-        ];
+        const canvas = document.getElementById('battleCanvas');
+        const ctx = canvas.getContext('2d');
 
-        // الحالة العامة للتطبيق
-        let state = {
-            players: ['لاعب 1', 'لاعب 2', 'لاعب 3', 'لاعب 4', 'لاعب 5', 'لاعب 6'],
-            matches: JSON.parse(JSON.stringify(ROUND_ROBIN_SCHEDULE)),
-            currentFilter: 'all'
+        // عناصر واجهة المستخدم
+        const subtitleText = document.getElementById('subtitleText');
+        const phaseTitle = document.getElementById('phaseTitle');
+        const animePowerEl = document.getElementById('animePower');
+        const chessControlEl = document.getElementById('chessControl');
+        const victoryBanner = document.getElementById('victoryBanner');
+        const flashLayer = document.getElementById('flashLayer');
+        const canvasWrapper = document.getElementById('canvasWrapper');
+
+        // حالة المشهد
+        let currentPhase = 0;
+        let isPlayingSequence = false;
+        let sequenceTimers = [];
+        let particles = [];
+        let shockwaves = [];
+        let laserBeams = [];
+        let gridHighlights = [];
+        let frameCount = 0;
+
+        // كائن بطل الأنمي
+        const animeHero = {
+            col: 1.5,
+            row: 3.5,
+            targetCol: 1.5,
+            targetRow: 3.5,
+            auraRadius: 48,
+            auraColor: '#ef4444',
+            secondaryColor: '#06b6d4',
+            power: 9999999,
+            shattered: false,
+            trapped: false,
+            dashTrail: []
         };
 
-        /**
-         * تهيئة التطبيق عند تحميل الصفحة
-         */
-        window.addEventListener('DOMContentLoaded', () => {
-            loadState();
-            renderAll();
-        });
+        // تعريف قطع الشطرنج ومواقعها على الرقعة (0 إلى 7)
+        const initialPieces = [
+            { id: 'king',   type: '♔', name: 'الملك',   col: 7, row: 4, targetCol: 7, targetRow: 4, promoted: false, glow: '#fde047' },
+            { id: 'queen',  type: '♕', name: 'الوزير',  col: 6, row: 3, targetCol: 6, targetRow: 3, promoted: false, glow: '#f59e0b' },
+            { id: 'rook',   type: '♖', name: 'القلعة',  col: 7, row: 0, targetCol: 7, targetRow: 0, promoted: false, glow: '#fbbf24' },
+            { id: 'bishop', type: '♗', name: 'الفيل',   col: 6, row: 5, targetCol: 6, targetRow: 5, promoted: false, glow: '#38bdf8' },
+            { id: 'knight', type: '♘', name: 'الحصان',  col: 6, row: 2, targetCol: 6, targetRow: 2, promoted: false, glow: '#a855f7' },
+            { id: 'pawn',   type: '♙', name: 'البيدق',  col: 5, row: 1, targetCol: 5, targetRow: 1, promoted: false, glow: '#facc15' }
+        ];
 
-        /**
-         * تحميل البيانات من localStorage إن وجدت
-         */
-        function loadState() {
-            try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    if (parsed.players && parsed.players.length === 6 && parsed.matches && parsed.matches.length === 15) {
-                        state.players = parsed.players;
-                        state.matches = parsed.matches;
-                    }
-                }
-            } catch (e) {
-                console.error('خطأ في قراءة البيانات المحفوظة:', e);
-            }
+        let pieces = JSON.parse(JSON.stringify(initialPieces));
+
+        // ضبط أبعاد الـ Canvas بدقة عالية (Retina / Responsive)
+        function resizeCanvas() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // تحويل إحداثيات الرقعة (col, row) إلى إحداثيات شاشة بمنظور سينمائي مائل
+        function boardToScreen(col, row) {
+            const w = canvasWrapper.clientWidth;
+            const h = canvasWrapper.clientHeight;
+
+            // مركز الرقعة
+            const centerX = w * 0.52;
+            const centerY = h * 0.50;
+
+            const tileW = Math.min(w * 0.088, h * 0.135);
+            const tileH = tileW * 0.58; // ضغط عمودي لإعطاء منظور ثلاثي الأبعاد
+
+            // تدوير خفيف للرقعة لتبدو كساحة معركة ملحمية
+            const offsetCol = col - 3.5;
+            const offsetRow = row - 3.5;
+
+            const screenX = centerX + (offsetCol * tileW * 0.92) - (offsetRow * tileW * 0.25);
+            const screenY = centerY + (offsetRow * tileH * 0.95) + (offsetCol * tileH * 0.12);
+
+            return { x: screenX, y: screenY, tileW, tileH };
         }
 
-        /**
-         * حفظ البيانات تلقائياً في localStorage
-         */
-        function saveState() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                    players: state.players,
-                    matches: state.matches
-                }));
-            } catch (e) {
-                console.error('خطأ في حفظ البيانات:', e);
-            }
+        // مؤثرات بصرية مساعدة
+        function triggerScreenShake() {
+            canvasWrapper.classList.remove('shake-active');
+            void canvasWrapper.offsetWidth; // إعادة تشغيل الأنيميشن
+            canvasWrapper.classList.add('shake-active');
         }
 
-        /**
-         * تحديث كافة عناصر الواجهة
-         */
-        function renderAll() {
-            const standings = calculateStandings();
-            renderStandings(standings);
-            renderMatches();
-            updateProgressAndChampion(standings);
+        function triggerFlash(color = 'rgba(255, 255, 255, 0.75)') {
+            flashLayer.style.backgroundColor = color;
+            flashLayer.classList.remove('flash-overlay');
+            void flashLayer.offsetWidth;
+            flashLayer.classList.add('flash-overlay');
         }
 
-        /**
-         * حساب الترتيب والإحصائيات وكسر التعادل (المواجهة المباشرة + Sonneborn-Berger)
-         */
-        function calculateStandings() {
-            // تهيئة مصفوفة إحصائيات اللاعبين
-            const stats = state.players.map((name, index) => ({
-                index,
-                name,
-                played: 0,
-                wins: 0,
-                draws: 0,
-                losses: 0,
-                points: 0,
-                sb: 0 // نقاط سونبورن-بيرغر
-            }));
-
-            // المرور الأول: حساب النقاط والانتصارات والتعادلات والخسائر
-            state.matches.forEach(m => {
-                if (!m.result) return;
-                const w = stats[m.white];
-                const b = stats[m.black];
-
-                w.played++;
-                b.played++;
-
-                if (m.result === '1-0') {
-                    w.wins++;
-                    w.points += 1;
-                    b.losses++;
-                } else if (m.result === '0-1') {
-                    b.wins++;
-                    b.points += 1;
-                    w.losses++;
-                } else if (m.result === '0.5-0.5') {
-                    w.draws++;
-                    b.draws++;
-                    w.points += 0.5;
-                    b.points += 0.5;
-                }
-            });
-
-            // المرور الثاني: حساب نقاط سونبورن-بيرغر (Sonneborn-Berger)
-            // مجموع نقاط الخصوم الذين فاز عليهم اللاعب + نصف مجموع نقاط الخصوم الذين تعادل معهم
-            state.matches.forEach(m => {
-                if (!m.result) return;
-                const w = stats[m.white];
-                const b = stats[m.black];
-
-                if (m.result === '1-0') {
-                    w.sb += b.points;
-                } else if (m.result === '0-1') {
-                    b.sb += w.points;
-                } else if (m.result === '0.5-0.5') {
-                    w.sb += b.points * 0.5;
-                    b.sb += w.points * 0.5;
-                }
-            });
-
-            // ترتيب اللاعبين وفق القواعد المعتمدة
-            return stats.sort((a, b) => {
-                // 1. إجمالي النقاط
-                if (b.points !== a.points) return b.points - a.points;
-
-                // 2. المواجهة المباشرة (Head-to-Head) إذا تساوى لاعبان في النقاط
-                const h2hMatch = state.matches.find(m =>
-                    m.result !== null &&
-                    ((m.white === a.index && m.black === b.index) || (m.white === b.index && m.black === a.index))
-                );
-                if (h2hMatch) {
-                    if (h2hMatch.white === a.index) {
-                        if (h2hMatch.result === '1-0') return -1;
-                        if (h2hMatch.result === '0-1') return 1;
-                    } else {
-                        if (h2hMatch.result === '0-1') return -1;
-                        if (h2hMatch.result === '1-0') return 1;
-                    }
-                }
-
-                // 3. نقاط كسر التعادل سونبورن-بيرغر (SB)
-                if (b.sb !== a.sb) return b.sb - a.sb;
-
-                // 4. عدد الانتصارات
-                if (b.wins !== a.wins) return b.wins - a.wins;
-
-                // 5. الترتيب الافتراضي
-                return a.index - b.index;
-            });
-        }
-
-        /**
-         * عرض جدول الترتيب في الواجهة
-         */
-        function renderStandings(standings) {
-            const tbody = document.getElementById('standings-body');
-            tbody.innerHTML = '';
-
-            standings.forEach((player, rankIdx) => {
-                const rank = rankIdx + 1;
-                let rankBadge = `<span class="text-chess-text font-bold">${rank}</span>`;
-                let rowBg = 'hover:bg-chess-cardHover/60';
-
-                if (rank === 1 && player.played > 0) {
-                    rankBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-chess-gold/20 text-chess-gold border border-chess-gold/50 text-xs font-black">🥇</span>`;
-                    rowBg = 'bg-chess-gold/5 hover:bg-chess-gold/10';
-                } else if (rank === 2 && player.played > 0) {
-                    rankBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-chess-silver/20 text-chess-silver border border-chess-silver/50 text-xs font-black">🥈</span>`;
-                } else if (rank === 3 && player.played > 0) {
-                    rankBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-chess-bronze/20 text-chess-bronze border border-chess-bronze/50 text-xs font-black">🥉</span>`;
-                }
-
-                const tr = document.createElement('tr');
-                tr.className = `transition-colors ${rowBg}`;
-                tr.innerHTML = `
-                    <td class="py-3 px-3 text-center">${rankBadge}</td>
-                    <td class="py-3 px-2 font-bold text-white truncate max-w-[130px]" title="${escapeHtml(player.name)}">${escapeHtml(player.name)}</td>
-                    <td class="py-3 px-2 text-center text-chess-text">${player.played}</td>
-                    <td class="py-3 px-2 text-center text-emerald-400 font-semibold">${player.wins}</td>
-                    <td class="py-3 px-2 text-center text-amber-400 font-semibold">${player.draws}</td>
-                    <td class="py-3 px-2 text-center text-rose-400 font-semibold">${player.losses}</td>
-                    <td class="py-3 px-2 text-center text-xs text-chess-text">${player.sb.toFixed(2)}</td>
-                    <td class="py-3 px-3 text-center">
-                        <span class="inline-block min-w-[36px] px-2 py-0.5 rounded-lg bg-chess-bg border border-chess-border font-black text-chess-green">
-                            ${player.points}
-                        </span>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        /**
-         * عرض الجولات والمباريات مع أزرار تسجيل النتائج
-         */
-        function renderMatches() {
-            const container = document.getElementById('rounds-container');
-            container.innerHTML = '';
-
-            const roundsToShow = state.currentFilter === 'all' ? [1, 2, 3, 4, 5] : [Number(state.currentFilter)];
-
-            roundsToShow.forEach(roundNum => {
-                const roundMatches = state.matches.filter(m => m.round === roundNum);
-                const completedInRound = roundMatches.filter(m => m.result !== null).length;
-
-                const roundCard = document.createElement('div');
-                roundCard.className = 'bg-chess-card border border-chess-border rounded-2xl overflow-hidden shadow-lg';
-
-                // رأس الجولة
-                roundCard.innerHTML = `
-                    <div class="px-4 py-3 bg-[#201e1b] border-b border-chess-border flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full ${completedInRound === 3 ? 'bg-chess-green' : 'bg-chess-gold'}"></span>
-                            <h3 class="font-extrabold text-white text-base">الجولة ${roundNum}</h3>
-                        </div>
-                        <span class="text-xs font-semibold ${completedInRound === 3 ? 'text-chess-green' : 'text-chess-text'}">
-                            ${completedInRound} / 3 منتهية
-                        </span>
-                    </div>
-                    <div class="divide-y divide-chess-border/60" id="round-list-${roundNum}"></div>
-                `;
-
-                container.appendChild(roundCard);
-                const listEl = roundCard.querySelector(`#round-list-${roundNum}`);
-
-                roundMatches.forEach(match => {
-                    const whiteName = state.players[match.white];
-                    const blackName = state.players[match.black];
-                    const isFinished = match.result !== null;
-
-                    const matchEl = document.createElement('div');
-                    matchEl.className = `p-4 transition-colors ${isFinished ? 'bg-chess-bg/30' : 'hover:bg-chess-cardHover/40'}`;
-
-                    // تحديد تنسيق الفائز
-                    const whiteWinner = match.result === '1-0';
-                    const blackWinner = match.result === '0-1';
-                    const isDraw = match.result === '0.5-0.5';
-
-                    matchEl.innerHTML = `
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <!-- طرفا المباراة (الأبيض والأسود) -->
-                            <div class="flex-1 space-y-2">
-                                <!-- اللاعب الأبيض -->
-                                <div class="flex items-center justify-between bg-chess-bg/70 px-3 py-2 rounded-xl border ${whiteWinner ? 'border-chess-green/70 bg-chess-green/10' : 'border-chess-border/70'}">
-                                    <div class="flex items-center gap-2.5">
-                                        <span class="w-6 h-6 rounded-md bg-white text-black flex items-center justify-center text-sm font-bold shadow-sm" title="يلعب بالأبيض">♔</span>
-                                        <span class="font-bold text-sm ${whiteWinner ? 'text-chess-green' : 'text-white'}">${escapeHtml(whiteName)}</span>
-                                    </div>
-                                    <span class="text-xs font-black px-2 py-0.5 rounded ${whiteWinner ? 'bg-chess-green text-white' : (isDraw ? 'bg-amber-500/20 text-amber-300' : 'text-chess-text')}">
-                                        ${match.result === '1-0' ? '1' : (match.result === '0.5-0.5' ? '½' : (match.result === '0-1' ? '0' : '-'))}
-                                    </span>
-                                </div>
-
-                                <!-- اللاعب الأسود -->
-                                <div class="flex items-center justify-between bg-chess-bg/70 px-3 py-2 rounded-xl border ${blackWinner ? 'border-chess-green/70 bg-chess-green/10' : 'border-chess-border/70'}">
-                                    <div class="flex items-center gap-2.5">
-                                        <span class="w-6 h-6 rounded-md bg-[#1a1917] text-white border border-gray-600 flex items-center justify-center text-sm font-bold shadow-sm" title="يلعب بالأسود">♚</span>
-                                        <span class="font-bold text-sm ${blackWinner ? 'text-chess-green' : 'text-white'}">${escapeHtml(blackName)}</span>
-                                    </div>
-                                    <span class="text-xs font-black px-2 py-0.5 rounded ${blackWinner ? 'bg-chess-green text-white' : (isDraw ? 'bg-amber-500/20 text-amber-300' : 'text-chess-text')}">
-                                        ${match.result === '0-1' ? '1' : (match.result === '0.5-0.5' ? '½' : (match.result === '1-0' ? '0' : '-'))}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <!-- أزرار تسجيل النتيجة السريعة -->
-                            <div class="flex sm:flex-col items-center justify-end gap-1.5 shrink-0">
-                                <div class="grid grid-cols-3 gap-1.5 w-full sm:w-auto">
-                                    <button onclick="setMatchResult('${match.id}', '1-0')" 
-                                        class="px-2.5 py-2 rounded-xl text-xs font-extrabold transition border ${match.result === '1-0' ? 'bg-chess-green text-white border-chess-green shadow-md' : 'bg-chess-bg hover:bg-chess-border text-gray-200 border-chess-border'}"
-                                        title="فوز الأبيض">
-                                        1 - 0
-                                    </button>
-                                    <button onclick="setMatchResult('${match.id}', '0.5-0.5')" 
-                                        class="px-2.5 py-2 rounded-xl text-xs font-extrabold transition border ${match.result === '0.5-0.5' ? 'bg-amber-600 text-white border-amber-500 shadow-md' : 'bg-chess-bg hover:bg-chess-border text-gray-200 border-chess-border'}"
-                                        title="تعادل">
-                                        ½ - ½
-                                    </button>
-                                    <button onclick="setMatchResult('${match.id}', '0-1')" 
-                                        class="px-2.5 py-2 rounded-xl text-xs font-extrabold transition border ${match.result === '0-1' ? 'bg-chess-green text-white border-chess-green shadow-md' : 'bg-chess-bg hover:bg-chess-border text-gray-200 border-chess-border'}"
-                                        title="فوز الأسود">
-                                        0 - 1
-                                    </button>
-                                </div>
-                                
-                                ${isFinished ? `
-                                    <button onclick="setMatchResult('${match.id}', null)" class="text-[11px] text-rose-400 hover:text-rose-300 underline px-2 py-1 transition">
-                                        مسح النتيجة
-                                    </button>
-                                ` : `
-                                    <span class="text-[11px] text-chess-text hidden sm:inline">بانتظار النتيجة</span>
-                                `}
-                            </div>
-                        </div>
-                    `;
-                    listEl.appendChild(matchEl);
+        function spawnParticles(x, y, color, count = 25, speed = 5) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const vel = (Math.random() * 0.7 + 0.3) * speed;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * vel,
+                    vy: Math.sin(angle) * vel,
+                    life: 1.0,
+                    decay: Math.random() * 0.025 + 0.015,
+                    size: Math.random() * 4 + 2,
+                    color
                 });
+            }
+        }
+
+        function spawnShockwave(x, y, color, maxRadius = 110) {
+            shockwaves.push({
+                x, y,
+                radius: 10,
+                maxRadius,
+                color,
+                alpha: 0.95
             });
         }
 
-        /**
-         * تسجيل أو تعديل نتيجة مباراة معينة
-         */
-        function setMatchResult(matchId, result) {
-            const match = state.matches.find(m => m.id === matchId);
-            if (!match) return;
-
-            match.result = result;
-            saveState();
-            renderAll();
-
-            if (result !== null) {
-                showToast('تم تسجيل النتيجة وتحديث الترتيب');
-            } else {
-                showToast('تم مسح نتيجة المباراة');
-            }
+        function updateUI(subtitle, phaseLabel, powerText, controlPercent) {
+            subtitleText.textContent = subtitle;
+            phaseTitle.textContent = phaseLabel;
+            if (powerText !== null) animePowerEl.textContent = powerText;
+            if (controlPercent !== null) chessControlEl.textContent = controlPercent;
         }
 
-        /**
-         * تحديث شريط التقدم وفحص اكتمال البطولة لإظهار منصة التتويج
-         */
-        function updateProgressAndChampion(standings) {
-            const completedCount = state.matches.filter(m => m.result !== null).length;
-            const totalCount = state.matches.length;
-            const percentage = Math.round((completedCount / totalCount) * 100);
+        // تنفيذ مراحل المعركة الخمس
+        function triggerPhase(phase) {
+            currentPhase = phase;
+            victoryBanner.classList.add('hidden');
+            gridHighlights = [];
+            laserBeams = [];
 
-            document.getElementById('progress-text').textContent = `${completedCount} / ${totalCount} مباراة`;
-            document.getElementById('progress-bar').style.width = `${percentage}%`;
+            const heroPos = boardToScreen(animeHero.col, animeHero.row);
 
-            const banner = document.getElementById('champion-banner');
-            const podium = document.getElementById('podium-container');
+            if (phase === 1) {
+                // المرحلة 1: اندفاع بطل الأنمي وإطلاق شعاع طاقة هائل
+                animeHero.shattered = false;
+                animeHero.trapped = false;
+                animeHero.targetCol = 2.5;
+                animeHero.targetRow = 3.5;
+                animeHero.auraRadius = 62;
 
-            if (completedCount === totalCount) {
-                banner.classList.remove('hidden');
-                const [first, second, third] = standings;
+                const start = boardToScreen(2.5, 3.5);
+                const end = boardToScreen(6.2, 3.5);
 
-                podium.innerHTML = `
-                    <!-- المركز الثاني -->
-                    <div class="order-2 md:order-1 bg-chess-bg/90 border border-chess-silver/40 rounded-2xl p-4 flex flex-col items-center justify-center">
-                        <span class="text-3xl mb-1">🥈</span>
-                        <span class="text-xs font-bold text-chess-silver mb-1">الوصيف (المركز الثاني)</span>
-                        <h4 class="text-lg font-extrabold text-white">${escapeHtml(second.name)}</h4>
-                        <span class="text-xs text-chess-text mt-1">${second.points} نقطة • SB: ${second.sb.toFixed(2)}</span>
-                    </div>
+                laserBeams.push({
+                    x1: start.x, y1: start.y - 15,
+                    x2: end.x, y2: end.y - 15,
+                    color: '#ef4444',
+                    coreColor: '#ffffff',
+                    width: 24,
+                    life: 1.0
+                });
 
-                    <!-- المركز الأول (البطل) -->
-                    <div class="order-1 md:order-2 bg-gradient-to-b from-chess-gold/25 to-chess-bg border-2 border-chess-gold rounded-2xl p-5 flex flex-col items-center justify-center transform md:-translate-y-2 shadow-xl">
-                        <span class="text-4xl mb-1">👑</span>
-                        <span class="text-xs font-black text-chess-gold uppercase tracking-wider mb-1">بطل البطولة</span>
-                        <h4 class="text-xl font-black text-white">${escapeHtml(first.name)}</h4>
-                        <span class="text-sm font-bold text-chess-green mt-1">${first.points} نقطة • ${first.wins} فوز</span>
-                    </div>
+                triggerScreenShake();
+                triggerFlash('rgba(239, 68, 68, 0.35)');
+                spawnParticles(start.x, start.y, '#ef4444', 35, 7);
+                spawnShockwave(start.x, start.y, '#06b6d4', 130);
 
-                    <!-- المركز الثالث -->
-                    <div class="order-3 bg-chess-bg/90 border border-chess-bronze/40 rounded-2xl p-4 flex flex-col items-center justify-center">
-                        <span class="text-3xl mb-1">🥉</span>
-                        <span class="text-xs font-bold text-chess-bronze mb-1">المركز الثالث</span>
-                        <h4 class="text-lg font-extrabold text-white">${escapeHtml(third.name)}</h4>
-                        <span class="text-xs text-chess-text mt-1">${third.points} نقطة • SB: ${third.sb.toFixed(2)}</span>
-                    </div>
-                `;
-            } else {
-                banner.classList.add('hidden');
+                updateUI(
+                    "بطل الأنمي يفجّر طاقته القصوى ويندفع بسرعة الصوت محاولاً مسح الرقعة بضربة واحدة!",
+                    "المرحلة 1: انفجار طاقة الشونين",
+                    "9,999,999+",
+                    "18%"
+                );
             }
-        }
+            else if (phase === 2) {
+                // المرحلة 2: قنص الفيل قطرياً + قفزة الحصان على شكل حرف L
+                const bishop = pieces.find(p => p.id === 'bishop');
+                const knight = pieces.find(p => p.id === 'knight');
 
-        /**
-         * فلترة عرض الجولات
-         */
-        function setRoundFilter(filter) {
-            state.currentFilter = filter;
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                if (String(btn.dataset.round) === String(filter)) {
-                    btn.className = 'filter-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-chess-green text-white';
-                } else {
-                    btn.className = 'filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-chess-bg text-chess-text hover:text-white';
+                bishop.targetCol = 4;
+                bishop.targetRow = 3;
+
+                // الفيل يطلق ليزر قطري يقطع هجوم الأنمي
+                const bPos = boardToScreen(4, 3);
+                const hPos = boardToScreen(animeHero.targetCol, animeHero.targetRow);
+
+                laserBeams.push({
+                    x1: bPos.x, y1: bPos.y - 15,
+                    x2: hPos.x, y2: hPos.y - 15,
+                    color: '#38bdf8',
+                    coreColor: '#e0f2fe',
+                    width: 10,
+                    life: 1.0
+                });
+
+                // الحصان يقفز قفزة L فوق الموجة ليضرب من الخلف
+                knight.targetCol = 2;
+                knight.targetRow = 2;
+
+                // تظليل مسار حرف L
+                gridHighlights.push(
+                    { col: 5, row: 2, color: 'rgba(168, 85, 247, 0.35)' },
+                    { col: 4, row: 2, color: 'rgba(168, 85, 247, 0.35)' },
+                    { col: 3, row: 2, color: 'rgba(168, 85, 247, 0.35)' },
+                    { col: 2, row: 2, color: 'rgba(168, 85, 247, 0.65)' }
+                );
+
+                const kTargetPos = boardToScreen(2, 2);
+                setTimeout(() => {
+                    triggerScreenShake();
+                    spawnParticles(kTargetPos.x, kTargetPos.y, '#c084fc', 30, 6);
+                    spawnShockwave(kTargetPos.x, kTargetPos.y, '#a855f7', 95);
+                }, 250);
+
+                animeHero.auraRadius = 45;
+                updateUI(
+                    "الفيل يقطع الهجوم بقنص قطري دقيق، والحصان يقفز بحركة (L) فوق الدروع ليضرب من الزاوية العمياء!",
+                    "المرحلة 2: القنص القطري وقفزة الحصان",
+                    "4,250,000",
+                    "46%"
+                );
+            }
+            else if (phase === 3) {
+                // المرحلة 3: القلعة تغلق الهروب + البيدق يصل للصف الأخير ويترقى لوزير ثانٍ!
+                const rook = pieces.find(p => p.id === 'rook');
+                const pawn = pieces.find(p => p.id === 'pawn');
+
+                rook.targetCol = 2;
+                rook.targetRow = 0;
+
+                // تظليل عمود القلعة كجدار طاقة مستقيم
+                for (let r = 0; r <= 7; r++) {
+                    gridHighlights.push({ col: 2, row: r, color: 'rgba(245, 158, 11, 0.25)' });
                 }
-            });
-            renderMatches();
-        }
 
-        /**
-         * فتح نافذة تعديل أسماء اللاعبين
-         */
-        function openPlayersModal() {
-            const list = document.getElementById('player-inputs-list');
-            list.innerHTML = '';
+                // البيدق يندفع للصف الأخير (col 0) ويترقى إلى وزير!
+                pawn.targetCol = 0;
+                pawn.targetRow = 1;
 
-            state.players.forEach((name, idx) => {
-                const div = document.createElement('div');
-                div.className = 'flex items-center gap-2.5';
-                div.innerHTML = `
-                    <span class="w-7 h-7 rounded-lg bg-chess-bg border border-chess-border flex items-center justify-center text-xs font-bold text-chess-green shrink-0">
-                        ${idx + 1}
-                    </span>
-                    <input type="text" required maxlength="25" value="${escapeHtml(name)}" id="player-input-${idx}"
-                        class="w-full bg-chess-bg border border-chess-border focus:border-chess-green rounded-xl px-3.5 py-2 text-sm text-white outline-none transition"
-                        placeholder="اسم اللاعب ${idx + 1}">
-                `;
-                list.appendChild(div);
-            });
+                const pFinal = boardToScreen(0, 1);
+                setTimeout(() => {
+                    pawn.type = '♕';
+                    pawn.name = 'وزير مُرقّى';
+                    pawn.promoted = true;
+                    triggerFlash('rgba(253, 224, 71, 0.65)');
+                    triggerScreenShake();
+                    spawnParticles(pFinal.x, pFinal.y, '#fde047', 45, 7);
+                    spawnShockwave(pFinal.x, pFinal.y, '#f59e0b', 140);
+                }, 320);
 
-            const modal = document.getElementById('players-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
+                animeHero.targetCol = 1;
+                animeHero.targetRow = 3;
+                animeHero.auraRadius = 32;
 
-        function closePlayersModal() {
-            const modal = document.getElementById('players-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        /**
-         * حفظ أسماء اللاعبين الجدد
-         */
-        function savePlayerNames(event) {
-            event.preventDefault();
-            const newNames = [];
-            for (let i = 0; i < 6; i++) {
-                const val = document.getElementById(`player-input-${i}`).value.trim();
-                newNames.push(val || `لاعب ${i + 1}`);
+                updateUI(
+                    "القلعة تسقط جداراً مستقيماً يغلق الهروب، والبيدق يخترق الصفوف ليصل للنهاية ويترقى إلى وزير ثانٍ!",
+                    "المرحلة 3: جدار القلعة وترقية البيدق",
+                    "850,000",
+                    "78%"
+                );
             }
-            state.players = newNames;
-            saveState();
-            renderAll();
-            closePlayersModal();
-            showToast('تم تحديث أسماء اللاعبين بنجاح');
-        }
+            else if (phase === 4) {
+                // المرحلة 4: قفص الوزيرين يطبق على بطل الأنمي من كل الجهات
+                const queen1 = pieces.find(p => p.id === 'queen');
+                const pawnQueen = pieces.find(p => p.id === 'pawn');
+                pawnQueen.type = '♕';
+                pawnQueen.promoted = true;
 
-        /**
-         * إدارة نافذة تأكيد إعادة الضبط
-         */
-        function confirmReset() {
-            const modal = document.getElementById('reset-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
+                queen1.targetCol = 2;
+                queen1.targetRow = 4;
+                pawnQueen.targetCol = 0;
+                pawnQueen.targetRow = 2;
 
-        function closeResetModal() {
-            const modal = document.getElementById('reset-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
+                animeHero.targetCol = 1;
+                animeHero.targetRow = 3;
+                animeHero.trapped = true;
 
-        function executeReset() {
-            state.matches = JSON.parse(JSON.stringify(ROUND_ROBIN_SCHEDULE));
-            saveState();
-            renderAll();
-            closeResetModal();
-            showToast('تمت إعادة ضبط البطولة بنجاح');
-        }
+                // تظليل قفص الحصار حول مربع البطل (1,3)
+                const cageCoords = [
+                    [0,2],[1,2],[2,2],
+                    [0,3],      [2,3],
+                    [0,4],[1,4],[2,4]
+                ];
+                cageCoords.forEach(([c, r]) => {
+                    gridHighlights.push({ col: c, row: r, color: 'rgba(239, 68, 68, 0.38)' });
+                });
 
-        /**
-         * نسخ ملخص النتائج النهائية للحافظة (متوافق مع القيود الأمنية للمتصفح)
-         */
-        function copySummaryToClipboard() {
-            const standings = calculateStandings();
-            let text = `🏆 *النتائج النهائية لبطولة الشطرنج السداسية* ♔\n`;
-            text += `━━━━━━━━━━━━━━━━━━━━\n`;
-            
-            standings.forEach((p, idx) => {
-                const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `${idx + 1}.`));
-                text += `${medal} *${p.name}* — ${p.points} نقطة (ف:${p.wins} | ت:${p.draws} | خ:${p.losses})\n`;
-            });
-            
-            text += `━━━━━━━━━━━━━━━━━━━━\n`;
-            text += `نظام الدوري الكامل (15 مباراة)`;
+                const q1Pos = boardToScreen(2, 4);
+                const q2Pos = boardToScreen(0, 2);
+                const targetPos = boardToScreen(1, 3);
 
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast('تم نسخ ملخص النتائج! جاهز للصق في واتساب أو ديسكورد');
-            } catch (err) {
-                showToast('تعذر النسخ التلقائي، حاول مرة أخرى');
+                laserBeams.push(
+                    { x1: q1Pos.x, y1: q1Pos.y - 15, x2: targetPos.x, y2: targetPos.y - 15, color: '#f59e0b', coreColor: '#fef08a', width: 8, life: 1.0 },
+                    { x1: q2Pos.x, y1: q2Pos.y - 15, x2: targetPos.x, y2: targetPos.y - 15, color: '#f59e0b', coreColor: '#fef08a', width: 8, life: 1.0 }
+                );
+
+                triggerScreenShake();
+                spawnParticles(targetPos.x, targetPos.y, '#fbbf24', 35, 5);
+
+                updateUI(
+                    "الوزيران يغلقان كافة المربعات الثمانية المحيطة! لا سرعة ولا قفز ينفع حين تنعدم المساحة.",
+                    "المرحلة 4: قفص الحصار الهندسي",
+                    "12,400",
+                    "96%"
+                );
             }
-            document.body.removeChild(textarea);
+            else if (phase === 5) {
+                // المرحلة 5: الملك يتقدم خطوة الحسم - تحطم هالة الأنمي وكش مات!
+                const king = pieces.find(p => p.id === 'king');
+                king.targetCol = 3;
+                king.targetRow = 3;
+
+                animeHero.shattered = true;
+                animeHero.auraRadius = 0;
+
+                const targetPos = boardToScreen(1, 3);
+                triggerFlash('rgba(255, 255, 255, 0.9)');
+                triggerScreenShake();
+                spawnParticles(targetPos.x, targetPos.y, '#ef4444', 55, 8);
+                spawnParticles(targetPos.x, targetPos.y, '#fde047', 45, 7);
+                spawnShockwave(targetPos.x, targetPos.y, '#fde047', 180);
+
+                updateUI(
+                    "كش مات! طاقة بطل الأنمي تنهار للصفر التام. العقل والنظام ينتصران على القوة الغاشمة.",
+                    "النهاية: كش مات (CHECKMATE)",
+                    "0",
+                    "100%"
+                );
+
+                setTimeout(() => {
+                    victoryBanner.classList.remove('hidden');
+                }, 950);
+            }
         }
 
-        /**
-         * عرض رسالة تنبيه سريعة (Toast)
-         */
-        let toastTimeout;
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-msg').textContent = message;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3000);
+        // تشغيل التسلسل السينمائي الكامل تلقائياً
+        function startCinematicSequence() {
+            resetBattle(false);
+            isPlayingSequence = true;
+            document.getElementById('btnPlayAll').disabled = true;
+
+            const stepDelays = [
+                { phase: 1, delay: 300 },
+                { phase: 2, delay: 2700 },
+                { phase: 3, delay: 5400 },
+                { phase: 4, delay: 8100 },
+                { phase: 5, delay: 10800 }
+            ];
+
+            stepDelays.forEach(item => {
+                const t = setTimeout(() => {
+                    triggerPhase(item.phase);
+                    if (item.phase === 5) {
+                        isPlayingSequence = false;
+                        document.getElementById('btnPlayAll').disabled = false;
+                    }
+                }, item.delay);
+                sequenceTimers.push(t);
+            });
         }
 
-        /**
-         * حماية النصوص المدخلة من XSS
-         */
-        function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
+        // التحكم اليدوي خطوة بخطوة
+        function nextStepManual() {
+            clearSequenceTimers();
+            const next = currentPhase >= 5 ? 1 : currentPhase + 1;
+            triggerPhase(next);
         }
+
+        function clearSequenceTimers() {
+            sequenceTimers.forEach(t => clearTimeout(t));
+            sequenceTimers = [];
+            isPlayingSequence = false;
+            document.getElementById('btnPlayAll').disabled = false;
+        }
+
+        // إعادة المعركة للبداية
+        function resetBattle(resetText = true) {
+            clearSequenceTimers();
+            currentPhase = 0;
+            pieces = JSON.parse(JSON.stringify(initialPieces));
+            animeHero.col = 1.5;
+            animeHero.row = 3.5;
+            animeHero.targetCol = 1.5;
+            animeHero.targetRow = 3.5;
+            animeHero.auraRadius = 48;
+            animeHero.shattered = false;
+            animeHero.trapped = false;
+            animeHero.dashTrail = [];
+            gridHighlights = [];
+            laserBeams = [];
+            shockwaves = [];
+            victoryBanner.classList.add('hidden');
+
+            if (resetText) {
+                updateUI(
+                    "\"لا يهم كم تبلغ سرعتك أو حجم طاقتك... بمجرد دخولك الرقعة، أنت تخضع لقوانين الحساب.\"",
+                    "الاستعداد: الرقعة جاهزة",
+                    "9,999,999+",
+                    "12%"
+                );
+            }
+        }
+
+        // رسم رقعة الشطرنج المتوهجة 8×8
+        function drawChessboard() {
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const p1 = boardToScreen(col - 0.5, row - 0.5);
+                    const p2 = boardToScreen(col + 0.5, row - 0.5);
+                    const p3 = boardToScreen(col + 0.5, row + 0.5);
+                    const p4 = boardToScreen(col - 0.5, row + 0.5);
+
+                    const isLight = (row + col) % 2 === 0;
+
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.lineTo(p3.x, p3.y);
+                    ctx.lineTo(p4.x, p4.y);
+                    ctx.closePath();
+
+                    // تدرج لوني فخم للمربعات (عاجي داكن وأسود بركاني)
+                    ctx.fillStyle = isLight ? 'rgba(39, 39, 42, 0.85)' : 'rgba(12, 12, 15, 0.92)';
+                    ctx.fill();
+
+                    // حدود ذهبية خفيفة لكل مربع
+                    ctx.strokeStyle = isLight ? 'rgba(245, 158, 11, 0.22)' : 'rgba(255, 255, 255, 0.06)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    // تظليل المربعات التكتيكية النشطة
+                    const hl = gridHighlights.find(h => h.col === col && h.row === row);
+                    if (hl) {
+                        ctx.fillStyle = hl.color;
+                        ctx.fill();
+                        ctx.strokeStyle = '#fbbf24';
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        // رسم بطل الأنمي وهالته المشتعلة
+        function drawAnimeHero() {
+            // حركة انسيابية نحو الموقع المستهدف
+            animeHero.col += (animeHero.targetCol - animeHero.col) * 0.12;
+            animeHero.row += (animeHero.targetRow - animeHero.row) * 0.12;
+
+            const pos = boardToScreen(animeHero.col, animeHero.row);
+            const pulse = Math.sin(frameCount * 0.12) * 6;
+
+            // رسم الهالة المشتعلة إذا لم تتحطم
+            if (!animeHero.shattered && animeHero.auraRadius > 0) {
+                const grad = ctx.createRadialGradient(pos.x, pos.y - 18, 5, pos.x, pos.y - 18, animeHero.auraRadius + pulse);
+                grad.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+                grad.addColorStop(0.35, 'rgba(239, 68, 68, 0.65)');
+                grad.addColorStop(0.7, 'rgba(6, 182, 212, 0.3)');
+                grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y - 18, animeHero.auraRadius + pulse, 0, Math.PI * 2);
+                ctx.fill();
+
+                // شرارات طاقة صاعدة حول البطل
+                for (let i = 0; i < 4; i++) {
+                    const angle = (frameCount * 0.08) + (i * Math.PI / 2);
+                    const rx = pos.x + Math.cos(angle) * 24;
+                    const ry = (pos.y - 20) + Math.sin(angle) * 14;
+                    ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#38bdf8';
+                    ctx.beginPath();
+                    ctx.arc(rx, ry, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // رسم ظل البطل على المربع
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+            ctx.beginPath();
+            ctx.ellipse(pos.x, pos.y + 4, 18, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // رسم مجسم مقاتل الأنمي (وقفة قتالية ديناميكية)
+            ctx.save();
+            ctx.translate(pos.x, pos.y - 14);
+            if (animeHero.shattered) {
+                ctx.rotate(0.45); // انحناء الهزيمة
+                ctx.globalAlpha = 0.65;
+            }
+
+            // عباءة / وشاح طاقة متطاير
+            ctx.fillStyle = animeHero.shattered ? '#52525b' : '#dc2626';
+            ctx.beginPath();
+            ctx.moveTo(-4, -12);
+            ctx.lineTo(-26 - Math.sin(frameCount * 0.2) * 5, -22);
+            ctx.lineTo(-22, -4);
+            ctx.closePath();
+            ctx.fill();
+
+            // الجسم
+            ctx.fillStyle = '#18181b';
+            ctx.strokeStyle = animeHero.shattered ? '#71717a' : '#f87171';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-8, -16, 16, 22, 5);
+            ctx.fill();
+            ctx.stroke();
+
+            // الرأس والشعر الشائك (أسلوب الشونين)
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(0, -24, 7, 0, Math.PI * 2);
+            ctx.fill();
+
+            // شعر شائك متوهج
+            ctx.fillStyle = animeHero.shattered ? '#3f3f46' : '#fef08a';
+            ctx.beginPath();
+            ctx.moveTo(-8, -26);
+            ctx.lineTo(-12, -36);
+            ctx.lineTo(-3, -31);
+            ctx.lineTo(0, -40);
+            ctx.lineTo(4, -31);
+            ctx.lineTo(12, -35);
+            ctx.lineTo(8, -25);
+            ctx.closePath();
+            ctx.fill();
+
+            // عيون متوهجة
+            if (!animeHero.shattered) {
+                ctx.fillStyle = '#06b6d4';
+                ctx.fillRect(1, -25, 4, 2);
+            }
+
+            ctx.restore();
+
+            // علامة فوق الرأس
+            ctx.font = 'bold 11px Cairo, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = animeHero.shattered ? '#a1a1aa' : '#fca5a5';
+            ctx.fillText(animeHero.shattered ? 'مُحاصر (0 KI)' : 'بطل الأنمي', pos.x, pos.y - 56);
+        }
+
+        // رسم قطع الشطرنج الملكية بتأثيرات هندسية
+        function drawChessPieces() {
+            // ترتيب القطع حسب الصف (row) لرسم عمق صحيح
+            const sortedPieces = [...pieces].sort((a, b) => a.row - b.row);
+
+            sortedPieces.forEach(p => {
+                // حركة انسيابية نحو المربع المستهدف
+                p.col += (p.targetCol - p.col) * 0.14;
+                p.row += (p.targetRow - p.row) * 0.14;
+
+                const pos = boardToScreen(p.col, p.row);
+                const hoverY = Math.sin(frameCount * 0.07 + p.col) * 2.5;
+
+                // هالة القاعدة الهندسية تحت القطعة
+                ctx.strokeStyle = p.glow;
+                ctx.lineWidth = p.promoted ? 2.5 : 1.5;
+                ctx.beginPath();
+                ctx.ellipse(pos.x, pos.y + 2, 18, 10, 0, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // ظل القطعة
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.beginPath();
+                ctx.ellipse(pos.x, pos.y + 3, 15, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // رسم رمز القطعة بتوهج ذهبي/عاجي فخم
+                ctx.save();
+                ctx.font = `900 ${Math.round(pos.tileW * 0.72)}px serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                ctx.shadowColor = p.glow;
+                ctx.shadowBlur = p.promoted ? 22 : 12;
+
+                // تدرج ذهبي للقطعة
+                const pieceGrad = ctx.createLinearGradient(pos.x, pos.y - 35, pos.x, pos.y + 5);
+                pieceGrad.addColorStop(0, '#ffffff');
+                pieceGrad.addColorStop(0.5, '#fde047');
+                pieceGrad.addColorStop(1, '#d97706');
+
+                ctx.fillStyle = pieceGrad;
+                ctx.fillText(p.type, pos.x, pos.y - 16 + hoverY);
+                ctx.restore();
+
+                // اسم القطعة أسفلها
+                ctx.font = 'bold 10px Cairo, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = p.promoted ? '#fde047' : '#d4d4d8';
+                ctx.fillText(p.name, pos.x, pos.y + 16);
+            });
+        }
+
+        // رسم أشعة الليزر والضربات
+        function drawEffects() {
+            // الأشعة
+            for (let i = laserBeams.length - 1; i >= 0; i--) {
+                const b = laserBeams[i];
+                ctx.save();
+                ctx.globalAlpha = b.life;
+                ctx.strokeStyle = b.color;
+                ctx.lineWidth = b.width * b.life;
+                ctx.lineCap = 'round';
+                ctx.shadowColor = b.color;
+                ctx.shadowBlur = 20;
+
+                ctx.beginPath();
+                ctx.moveTo(b.x1, b.y1);
+                ctx.lineTo(b.x2, b.y2);
+                ctx.stroke();
+
+                // قلب الشعاع الأبيض
+                ctx.strokeStyle = b.coreColor;
+                ctx.lineWidth = (b.width * 0.4) * b.life;
+                ctx.stroke();
+                ctx.restore();
+
+                b.life -= 0.025;
+                if (b.life <= 0) laserBeams.splice(i, 1);
+            }
+
+            // موجات الصدمة
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const s = shockwaves[i];
+                ctx.save();
+                ctx.strokeStyle = s.color;
+                ctx.globalAlpha = s.alpha;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(s.x, s.y, s.radius, s.radius * 0.55, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+
+                s.radius += 4.5;
+                s.alpha -= 0.03;
+                if (s.alpha <= 0) shockwaves.splice(i, 1);
+            }
+
+            // الجزيئات المتطايرة
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                ctx.save();
+                ctx.globalAlpha = pt.life;
+                ctx.fillStyle = pt.color;
+                ctx.shadowColor = pt.color;
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life -= pt.decay;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        // حلقة الرسم الرئيسية (60 FPS)
+        function animate() {
+            frameCount++;
+            const w = canvasWrapper.clientWidth;
+            const h = canvasWrapper.clientHeight;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // إضاءة محيطية خفيفة في الخلفية
+            const bgGlow = ctx.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, w * 0.6);
+            bgGlow.addColorStop(0, 'rgba(245, 158, 11, 0.07)');
+            bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = bgGlow;
+            ctx.fillRect(0, 0, w, h);
+
+            drawChessboard();
+            drawAnimeHero();
+            drawChessPieces();
+            drawEffects();
+
+            requestAnimationFrame(animate);
+        }
+
+        // بدء التشغيل عند تحميل الصفحة
+        window.onload = function() {
+            resizeCanvas();
+            animate();
+        };
     </script>
 </body>
 </html>
