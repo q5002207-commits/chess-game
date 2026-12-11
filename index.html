@@ -1,936 +1,770 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>كش مات: الشطرنج ضد بطل الأنمي</title>
-    <!-- استدعاء خطوط عربية عصرية ودرامية -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@500;700;900&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        :root {
-            --gold: #f59e0b;
-            --gold-bright: #fde047;
-            --anime-crimson: #ef4444;
-            --anime-cyan: #06b6d4;
-            --obsidian: #09090b;
-        }
-
-        body {
-            font-family: 'Cairo', 'Tajawal', sans-serif;
-            background-color: var(--obsidian);
-            color: #f8fafc;
-            overflow-x: hidden;
-            user-select: none;
-        }
-
-        /* تأثير اهتزاز الشاشة عند الضربات القوية */
-        @keyframes screenShake {
-            0%, 100% { transform: translate(0, 0) rotate(0deg); }
-            15% { transform: translate(-8px, 6px) rotate(-0.8deg); }
-            30% { transform: translate(8px, -6px) rotate(0.8deg); }
-            45% { transform: translate(-6px, -4px) rotate(-0.4deg); }
-            60% { transform: translate(6px, 4px) rotate(0.4deg); }
-            75% { transform: translate(-3px, 2px) rotate(0deg); }
-        }
-
-        .shake-active {
-            animation: screenShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
-        }
-
-        /* تأثير وميض الاصطدام */
-        @keyframes impactFlash {
-            0% { opacity: 0.85; }
-            100% { opacity: 0; }
-        }
-
-        .flash-overlay {
-            pointer-events: none;
-            animation: impactFlash 0.35s ease-out forwards;
-        }
-
-        /* توهج ذهبي للنصوص والحدود */
-        .gold-glow {
-            text-shadow: 0 0 15px rgba(245, 158, 11, 0.7), 0 0 30px rgba(253, 224, 71, 0.4);
-        }
-
-        .crimson-glow {
-            text-shadow: 0 0 15px rgba(239, 68, 68, 0.8), 0 0 30px rgba(6, 182, 212, 0.5);
-        }
-
-        /* خطوط السرعة الخلفية للأنمي */
-        .speed-lines {
-            background: repeating-conic-gradient(
-                from 0deg at 20% 50%,
-                rgba(239, 68, 68, 0.08) 0deg 2deg,
-                transparent 2deg 12deg
-            );
-        }
-
-        /* تخصيص الأزرار السينمائية */
-        .btn-tactical {
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            position: relative;
-            overflow: hidden;
-        }
-        .btn-tactical:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px -4px rgba(245, 158, 11, 0.45);
-        }
-        .btn-tactical:active:not(:disabled) {
-            transform: translateY(1px);
-        }
-        .btn-tactical:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
-
-        /* إطار اللوحة */
-        .arena-frame {
-            box-shadow: 0 0 50px rgba(0, 0, 0, 0.9), inset 0 0 30px rgba(245, 158, 11, 0.12);
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>⚔️ ANIME FIGHT</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:#03050b;overflow:hidden;touch-action:none}
+  canvas{display:block;width:100vw;height:100vh}
+  #hint{position:fixed;left:0;right:0;bottom:16px;text-align:center;
+    font:600 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.35em;
+    color:#3a4a63;pointer-events:none;user-select:none;
+    animation:bl 2.4s ease-in-out infinite}
+  @keyframes bl{0%,100%{opacity:.2}50%{opacity:.85}}
+</style>
 </head>
-<body class="min-h-screen flex flex-col justify-between bg-gradient-to-b from-zinc-950 via-neutral-950 to-black">
-
-    <!-- طبقة الوميض السينمائي عند الضربات -->
-    <div id="flashLayer" class="fixed inset-0 bg-white opacity-0 z-50 pointer-events-none"></div>
-
-    <!-- الهيدر العلوي: شريط الحالة ومستوى الطاقة -->
-    <header class="w-full max-w-6xl mx-auto px-4 pt-4 pb-2">
-        <div class="flex flex-col md:flex-row items-center justify-between gap-3 bg-zinc-900/80 border border-zinc-800 backdrop-blur-md rounded-2xl p-3 sm:p-4 shadow-2xl">
-            
-            <!-- بطاقة خصم الأنمي -->
-            <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start bg-red-950/30 border border-red-500/30 rounded-xl px-4 py-2">
-                <div class="flex items-center gap-2.5">
-                    <div id="animeBadge" class="w-10 h-10 rounded-full bg-gradient-to-tr from-red-600 to-cyan-400 flex items-center justify-center shadow-lg shadow-red-500/30 animate-pulse">
-                        <span class="text-xl">⚡</span>
-                    </div>
-                    <div>
-                        <div class="text-xs text-red-300 font-bold">بطل الشونين الخارق</div>
-                        <div class="text-sm sm:text-base font-black text-white tracking-wide">كايتو — طور الغضب</div>
-                    </div>
-                </div>
-                <div class="text-left mr-3">
-                    <div class="text-[10px] text-zinc-400 uppercase">مستوى الطاقة (KI)</div>
-                    <div id="animePower" class="text-base sm:text-lg font-black font-mono text-red-400 crimson-glow transition-all duration-300">9,999,999+</div>
-                </div>
-            </div>
-
-            <!-- عنوان المواجهة في المنتصف -->
-            <div class="text-center">
-                <span class="inline-block px-3 py-0.5 text-[11px] font-bold tracking-widest uppercase rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30 mb-1">
-                    نـزال الـقـوانـيـن
-                </span>
-                <h1 class="text-lg sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-500">
-                    المنطق الهندسي <span class="text-zinc-500 mx-1">VS</span> فوضى الأنمي
-                </h1>
-            </div>
-
-            <!-- بطاقة جيش الشطرنج -->
-            <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end bg-amber-950/25 border border-amber-500/30 rounded-xl px-4 py-2">
-                <div class="text-right ml-3">
-                    <div class="text-[10px] text-zinc-400">نسبة السيطرة التكتيكية</div>
-                    <div id="chessControl" class="text-base sm:text-lg font-black font-mono text-amber-400 gold-glow">12%</div>
-                </div>
-                <div class="flex items-center gap-2.5">
-                    <div class="text-left">
-                        <div class="text-xs text-amber-300 font-bold">الأسطول الملكي</div>
-                        <div class="text-sm sm:text-base font-black text-white">64 مربع من الحسم</div>
-                    </div>
-                    <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-600 to-yellow-300 flex items-center justify-center text-zinc-950 font-black text-xl shadow-lg shadow-amber-500/30">
-                        ♔
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </header>
-
-    <!-- منطقة الساحة الرئيسية (Canvas + الترجمة السينمائية) -->
-    <main id="arenaContainer" class="w-full max-w-6xl mx-auto px-4 my-2 flex-1 flex flex-col items-center justify-center relative">
-        
-        <!-- إطار ساحة المعركة -->
-        <div id="canvasWrapper" class="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[62vh] rounded-2xl overflow-hidden border-2 border-zinc-800 arena-frame bg-zinc-950 speed-lines">
-            <canvas id="battleCanvas" class="w-full h-full block"></canvas>
-
-            <!-- شارة المرحلة الحالية أعلى الساحة -->
-            <div class="absolute top-3 right-3 bg-black/75 backdrop-blur-md border border-zinc-700/80 px-3.5 py-1.5 rounded-xl flex items-center gap-2">
-                <span id="phaseDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
-                <span id="phaseTitle" class="text-xs sm:text-sm font-bold text-zinc-200">الاستعداد: الرقعة جاهزة</span>
-            </div>
-
-            <!-- شريط الترجمة السينمائية (Subtitles) أسفل الساحة -->
-            <div class="absolute bottom-3 inset-x-3 sm:inset-x-12 pointer-events-none flex justify-center">
-                <div id="subtitleBox" class="bg-black/85 backdrop-blur-md border border-amber-500/40 px-5 py-2.5 sm:py-3 rounded-2xl text-center max-w-2xl shadow-2xl transition-all duration-300">
-                    <p id="subtitleText" class="text-sm sm:text-lg font-bold text-amber-100 leading-relaxed">
-                        "لا يهم كم تبلغ سرعتك أو حجم طاقتك... بمجرد دخولك الرقعة، أنت تخضع لقوانين الحساب."
-                    </p>
-                </div>
-            </div>
-
-            <!-- شاشة الفوز النهائية (كش مات) -->
-            <div id="victoryBanner" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20 transition-all duration-500">
-                <div class="px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs sm:text-sm font-bold mb-2 tracking-widest">
-                    انتهى النزال بلا أي مخرج
-                </div>
-                <h2 class="text-4xl sm:text-6xl md:text-7xl font-black text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-600 gold-glow mb-2">
-                    كش مات — CHECKMATE
-                </h2>
-                <p class="text-zinc-200 text-sm sm:text-lg max-w-lg mb-6 font-medium">
-                    السرعة والانفجارات انهارت أمام هندسة المربعات. الملك يقف شامخاً دون خدش واحد!
-                </p>
-                <button onclick="resetBattle()" class="btn-tactical px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-zinc-950 font-black text-sm sm:text-base shadow-lg shadow-amber-500/30 cursor-pointer">
-                    إعادة المشهد من البداية ↻
-                </button>
-            </div>
-        </div>
-
-    </main>
-
-    <!-- لوحة التحكم السفلية -->
-    <footer class="w-full max-w-6xl mx-auto px-4 pb-5 pt-2">
-        <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 sm:p-4 backdrop-blur-md shadow-xl flex flex-col gap-3">
-            
-            <!-- أزرار التشغيل الرئيسية -->
-            <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4">
-                <button id="btnPlayAll" onclick="startCinematicSequence()" class="btn-tactical flex-1 sm:flex-none px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-zinc-950 font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-amber-500/25 cursor-pointer">
-                    <span>▶</span>
-                    <span>تشغيل المعركة السينمائية الكاملة</span>
-                </button>
-
-                <button id="btnNextStep" onclick="nextStepManual()" class="btn-tactical px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer">
-                    <span>الخطوة التالية</span>
-                    <span>⏭</span>
-                </button>
-
-                <button id="btnReset" onclick="resetBattle()" class="btn-tactical px-4 py-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-sm sm:text-base cursor-pointer">
-                    إعادة ↻
-                </button>
-            </div>
-
-            <!-- أزرار الحركات التكتيكية الفردية للاستعراض المباشر -->
-            <div class="border-t border-zinc-800/80 pt-3">
-                <div class="text-center text-[11px] text-zinc-400 mb-2 font-bold">
-                    أو استعرض كل ضربة تكتيكية بشكل مستقل أمام صديقك:
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                    <button onclick="triggerPhase(1)" class="btn-tactical py-2.5 px-3 rounded-xl bg-red-950/40 hover:bg-red-900/50 border border-red-500/30 text-red-200 text-xs sm:text-sm font-bold cursor-pointer">
-                        1. اندفاع الأنمي ⚡
-                    </button>
-                    <button onclick="triggerPhase(2)" class="btn-tactical py-2.5 px-3 rounded-xl bg-zinc-800/90 hover:bg-amber-950/40 border border-amber-500/30 text-amber-200 text-xs sm:text-sm font-bold cursor-pointer">
-                        2. قنص الفيل والحصان ♞
-                    </button>
-                    <button onclick="triggerPhase(3)" class="btn-tactical py-2.5 px-3 rounded-xl bg-zinc-800/90 hover:bg-amber-950/40 border border-amber-500/30 text-amber-200 text-xs sm:text-sm font-bold cursor-pointer">
-                        3. جدار القلعة والترقية ♜
-                    </button>
-                    <button onclick="triggerPhase(4)" class="btn-tactical py-2.5 px-3 rounded-xl bg-zinc-800/90 hover:bg-amber-950/40 border border-amber-500/30 text-amber-200 text-xs sm:text-sm font-bold cursor-pointer">
-                        4. قفص الوزيرين ♛
-                    </button>
-                    <button onclick="triggerPhase(5)" class="btn-tactical col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-600/30 to-yellow-500/30 hover:from-amber-600/50 hover:to-yellow-500/50 border border-amber-400/60 text-yellow-200 text-xs sm:text-sm font-black cursor-pointer">
-                        5. الحسم: كش مات ♔
-                    </button>
-                </div>
-            </div>
-
-        </div>
-    </footer>
-
-    <script>
-        /**
-         * محرك معركة الشطرنج ضد بطل الأنمي
-         * يرسم رقعة 8×8 ثلاثية الأبعاد مائلة (Isometric/Perspective Grid)
-         * مع مؤثرات فيزيائية، جزيئات طاقة، مسارات هندسية، وتحريك سلس للقطع.
-         */
-
-        const canvas = document.getElementById('battleCanvas');
-        const ctx = canvas.getContext('2d');
-
-        // عناصر واجهة المستخدم
-        const subtitleText = document.getElementById('subtitleText');
-        const phaseTitle = document.getElementById('phaseTitle');
-        const animePowerEl = document.getElementById('animePower');
-        const chessControlEl = document.getElementById('chessControl');
-        const victoryBanner = document.getElementById('victoryBanner');
-        const flashLayer = document.getElementById('flashLayer');
-        const canvasWrapper = document.getElementById('canvasWrapper');
-
-        // حالة المشهد
-        let currentPhase = 0;
-        let isPlayingSequence = false;
-        let sequenceTimers = [];
-        let particles = [];
-        let shockwaves = [];
-        let laserBeams = [];
-        let gridHighlights = [];
-        let frameCount = 0;
-
-        // كائن بطل الأنمي
-        const animeHero = {
-            col: 1.5,
-            row: 3.5,
-            targetCol: 1.5,
-            targetRow: 3.5,
-            auraRadius: 48,
-            auraColor: '#ef4444',
-            secondaryColor: '#06b6d4',
-            power: 9999999,
-            shattered: false,
-            trapped: false,
-            dashTrail: []
-        };
-
-        // تعريف قطع الشطرنج ومواقعها على الرقعة (0 إلى 7)
-        const initialPieces = [
-            { id: 'king',   type: '♔', name: 'الملك',   col: 7, row: 4, targetCol: 7, targetRow: 4, promoted: false, glow: '#fde047' },
-            { id: 'queen',  type: '♕', name: 'الوزير',  col: 6, row: 3, targetCol: 6, targetRow: 3, promoted: false, glow: '#f59e0b' },
-            { id: 'rook',   type: '♖', name: 'القلعة',  col: 7, row: 0, targetCol: 7, targetRow: 0, promoted: false, glow: '#fbbf24' },
-            { id: 'bishop', type: '♗', name: 'الفيل',   col: 6, row: 5, targetCol: 6, targetRow: 5, promoted: false, glow: '#38bdf8' },
-            { id: 'knight', type: '♘', name: 'الحصان',  col: 6, row: 2, targetCol: 6, targetRow: 2, promoted: false, glow: '#a855f7' },
-            { id: 'pawn',   type: '♙', name: 'البيدق',  col: 5, row: 1, targetCol: 5, targetRow: 1, promoted: false, glow: '#facc15' }
-        ];
-
-        let pieces = JSON.parse(JSON.stringify(initialPieces));
-
-        // ضبط أبعاد الـ Canvas بدقة عالية (Retina / Responsive)
-        function resizeCanvas() {
-            const rect = canvasWrapper.getBoundingClientRect();
-            const dpr = window.devicePixelRatio || 1;
-            canvas.width = rect.width * dpr;
-            canvas.height = rect.height * dpr;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-
-        // تحويل إحداثيات الرقعة (col, row) إلى إحداثيات شاشة بمنظور سينمائي مائل
-        function boardToScreen(col, row) {
-            const w = canvasWrapper.clientWidth;
-            const h = canvasWrapper.clientHeight;
-
-            // مركز الرقعة
-            const centerX = w * 0.52;
-            const centerY = h * 0.50;
-
-            const tileW = Math.min(w * 0.088, h * 0.135);
-            const tileH = tileW * 0.58; // ضغط عمودي لإعطاء منظور ثلاثي الأبعاد
-
-            // تدوير خفيف للرقعة لتبدو كساحة معركة ملحمية
-            const offsetCol = col - 3.5;
-            const offsetRow = row - 3.5;
-
-            const screenX = centerX + (offsetCol * tileW * 0.92) - (offsetRow * tileW * 0.25);
-            const screenY = centerY + (offsetRow * tileH * 0.95) + (offsetCol * tileH * 0.12);
-
-            return { x: screenX, y: screenY, tileW, tileH };
-        }
-
-        // مؤثرات بصرية مساعدة
-        function triggerScreenShake() {
-            canvasWrapper.classList.remove('shake-active');
-            void canvasWrapper.offsetWidth; // إعادة تشغيل الأنيميشن
-            canvasWrapper.classList.add('shake-active');
-        }
-
-        function triggerFlash(color = 'rgba(255, 255, 255, 0.75)') {
-            flashLayer.style.backgroundColor = color;
-            flashLayer.classList.remove('flash-overlay');
-            void flashLayer.offsetWidth;
-            flashLayer.classList.add('flash-overlay');
-        }
-
-        function spawnParticles(x, y, color, count = 25, speed = 5) {
-            for (let i = 0; i < count; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const vel = (Math.random() * 0.7 + 0.3) * speed;
-                particles.push({
-                    x, y,
-                    vx: Math.cos(angle) * vel,
-                    vy: Math.sin(angle) * vel,
-                    life: 1.0,
-                    decay: Math.random() * 0.025 + 0.015,
-                    size: Math.random() * 4 + 2,
-                    color
-                });
-            }
-        }
-
-        function spawnShockwave(x, y, color, maxRadius = 110) {
-            shockwaves.push({
-                x, y,
-                radius: 10,
-                maxRadius,
-                color,
-                alpha: 0.95
-            });
-        }
-
-        function updateUI(subtitle, phaseLabel, powerText, controlPercent) {
-            subtitleText.textContent = subtitle;
-            phaseTitle.textContent = phaseLabel;
-            if (powerText !== null) animePowerEl.textContent = powerText;
-            if (controlPercent !== null) chessControlEl.textContent = controlPercent;
-        }
-
-        // تنفيذ مراحل المعركة الخمس
-        function triggerPhase(phase) {
-            currentPhase = phase;
-            victoryBanner.classList.add('hidden');
-            gridHighlights = [];
-            laserBeams = [];
-
-            const heroPos = boardToScreen(animeHero.col, animeHero.row);
-
-            if (phase === 1) {
-                // المرحلة 1: اندفاع بطل الأنمي وإطلاق شعاع طاقة هائل
-                animeHero.shattered = false;
-                animeHero.trapped = false;
-                animeHero.targetCol = 2.5;
-                animeHero.targetRow = 3.5;
-                animeHero.auraRadius = 62;
-
-                const start = boardToScreen(2.5, 3.5);
-                const end = boardToScreen(6.2, 3.5);
-
-                laserBeams.push({
-                    x1: start.x, y1: start.y - 15,
-                    x2: end.x, y2: end.y - 15,
-                    color: '#ef4444',
-                    coreColor: '#ffffff',
-                    width: 24,
-                    life: 1.0
-                });
-
-                triggerScreenShake();
-                triggerFlash('rgba(239, 68, 68, 0.35)');
-                spawnParticles(start.x, start.y, '#ef4444', 35, 7);
-                spawnShockwave(start.x, start.y, '#06b6d4', 130);
-
-                updateUI(
-                    "بطل الأنمي يفجّر طاقته القصوى ويندفع بسرعة الصوت محاولاً مسح الرقعة بضربة واحدة!",
-                    "المرحلة 1: انفجار طاقة الشونين",
-                    "9,999,999+",
-                    "18%"
-                );
-            }
-            else if (phase === 2) {
-                // المرحلة 2: قنص الفيل قطرياً + قفزة الحصان على شكل حرف L
-                const bishop = pieces.find(p => p.id === 'bishop');
-                const knight = pieces.find(p => p.id === 'knight');
-
-                bishop.targetCol = 4;
-                bishop.targetRow = 3;
-
-                // الفيل يطلق ليزر قطري يقطع هجوم الأنمي
-                const bPos = boardToScreen(4, 3);
-                const hPos = boardToScreen(animeHero.targetCol, animeHero.targetRow);
-
-                laserBeams.push({
-                    x1: bPos.x, y1: bPos.y - 15,
-                    x2: hPos.x, y2: hPos.y - 15,
-                    color: '#38bdf8',
-                    coreColor: '#e0f2fe',
-                    width: 10,
-                    life: 1.0
-                });
-
-                // الحصان يقفز قفزة L فوق الموجة ليضرب من الخلف
-                knight.targetCol = 2;
-                knight.targetRow = 2;
-
-                // تظليل مسار حرف L
-                gridHighlights.push(
-                    { col: 5, row: 2, color: 'rgba(168, 85, 247, 0.35)' },
-                    { col: 4, row: 2, color: 'rgba(168, 85, 247, 0.35)' },
-                    { col: 3, row: 2, color: 'rgba(168, 85, 247, 0.35)' },
-                    { col: 2, row: 2, color: 'rgba(168, 85, 247, 0.65)' }
-                );
-
-                const kTargetPos = boardToScreen(2, 2);
-                setTimeout(() => {
-                    triggerScreenShake();
-                    spawnParticles(kTargetPos.x, kTargetPos.y, '#c084fc', 30, 6);
-                    spawnShockwave(kTargetPos.x, kTargetPos.y, '#a855f7', 95);
-                }, 250);
-
-                animeHero.auraRadius = 45;
-                updateUI(
-                    "الفيل يقطع الهجوم بقنص قطري دقيق، والحصان يقفز بحركة (L) فوق الدروع ليضرب من الزاوية العمياء!",
-                    "المرحلة 2: القنص القطري وقفزة الحصان",
-                    "4,250,000",
-                    "46%"
-                );
-            }
-            else if (phase === 3) {
-                // المرحلة 3: القلعة تغلق الهروب + البيدق يصل للصف الأخير ويترقى لوزير ثانٍ!
-                const rook = pieces.find(p => p.id === 'rook');
-                const pawn = pieces.find(p => p.id === 'pawn');
-
-                rook.targetCol = 2;
-                rook.targetRow = 0;
-
-                // تظليل عمود القلعة كجدار طاقة مستقيم
-                for (let r = 0; r <= 7; r++) {
-                    gridHighlights.push({ col: 2, row: r, color: 'rgba(245, 158, 11, 0.25)' });
-                }
-
-                // البيدق يندفع للصف الأخير (col 0) ويترقى إلى وزير!
-                pawn.targetCol = 0;
-                pawn.targetRow = 1;
-
-                const pFinal = boardToScreen(0, 1);
-                setTimeout(() => {
-                    pawn.type = '♕';
-                    pawn.name = 'وزير مُرقّى';
-                    pawn.promoted = true;
-                    triggerFlash('rgba(253, 224, 71, 0.65)');
-                    triggerScreenShake();
-                    spawnParticles(pFinal.x, pFinal.y, '#fde047', 45, 7);
-                    spawnShockwave(pFinal.x, pFinal.y, '#f59e0b', 140);
-                }, 320);
-
-                animeHero.targetCol = 1;
-                animeHero.targetRow = 3;
-                animeHero.auraRadius = 32;
-
-                updateUI(
-                    "القلعة تسقط جداراً مستقيماً يغلق الهروب، والبيدق يخترق الصفوف ليصل للنهاية ويترقى إلى وزير ثانٍ!",
-                    "المرحلة 3: جدار القلعة وترقية البيدق",
-                    "850,000",
-                    "78%"
-                );
-            }
-            else if (phase === 4) {
-                // المرحلة 4: قفص الوزيرين يطبق على بطل الأنمي من كل الجهات
-                const queen1 = pieces.find(p => p.id === 'queen');
-                const pawnQueen = pieces.find(p => p.id === 'pawn');
-                pawnQueen.type = '♕';
-                pawnQueen.promoted = true;
-
-                queen1.targetCol = 2;
-                queen1.targetRow = 4;
-                pawnQueen.targetCol = 0;
-                pawnQueen.targetRow = 2;
-
-                animeHero.targetCol = 1;
-                animeHero.targetRow = 3;
-                animeHero.trapped = true;
-
-                // تظليل قفص الحصار حول مربع البطل (1,3)
-                const cageCoords = [
-                    [0,2],[1,2],[2,2],
-                    [0,3],      [2,3],
-                    [0,4],[1,4],[2,4]
-                ];
-                cageCoords.forEach(([c, r]) => {
-                    gridHighlights.push({ col: c, row: r, color: 'rgba(239, 68, 68, 0.38)' });
-                });
-
-                const q1Pos = boardToScreen(2, 4);
-                const q2Pos = boardToScreen(0, 2);
-                const targetPos = boardToScreen(1, 3);
-
-                laserBeams.push(
-                    { x1: q1Pos.x, y1: q1Pos.y - 15, x2: targetPos.x, y2: targetPos.y - 15, color: '#f59e0b', coreColor: '#fef08a', width: 8, life: 1.0 },
-                    { x1: q2Pos.x, y1: q2Pos.y - 15, x2: targetPos.x, y2: targetPos.y - 15, color: '#f59e0b', coreColor: '#fef08a', width: 8, life: 1.0 }
-                );
-
-                triggerScreenShake();
-                spawnParticles(targetPos.x, targetPos.y, '#fbbf24', 35, 5);
-
-                updateUI(
-                    "الوزيران يغلقان كافة المربعات الثمانية المحيطة! لا سرعة ولا قفز ينفع حين تنعدم المساحة.",
-                    "المرحلة 4: قفص الحصار الهندسي",
-                    "12,400",
-                    "96%"
-                );
-            }
-            else if (phase === 5) {
-                // المرحلة 5: الملك يتقدم خطوة الحسم - تحطم هالة الأنمي وكش مات!
-                const king = pieces.find(p => p.id === 'king');
-                king.targetCol = 3;
-                king.targetRow = 3;
-
-                animeHero.shattered = true;
-                animeHero.auraRadius = 0;
-
-                const targetPos = boardToScreen(1, 3);
-                triggerFlash('rgba(255, 255, 255, 0.9)');
-                triggerScreenShake();
-                spawnParticles(targetPos.x, targetPos.y, '#ef4444', 55, 8);
-                spawnParticles(targetPos.x, targetPos.y, '#fde047', 45, 7);
-                spawnShockwave(targetPos.x, targetPos.y, '#fde047', 180);
-
-                updateUI(
-                    "كش مات! طاقة بطل الأنمي تنهار للصفر التام. العقل والنظام ينتصران على القوة الغاشمة.",
-                    "النهاية: كش مات (CHECKMATE)",
-                    "0",
-                    "100%"
-                );
-
-                setTimeout(() => {
-                    victoryBanner.classList.remove('hidden');
-                }, 950);
-            }
-        }
-
-        // تشغيل التسلسل السينمائي الكامل تلقائياً
-        function startCinematicSequence() {
-            resetBattle(false);
-            isPlayingSequence = true;
-            document.getElementById('btnPlayAll').disabled = true;
-
-            const stepDelays = [
-                { phase: 1, delay: 300 },
-                { phase: 2, delay: 2700 },
-                { phase: 3, delay: 5400 },
-                { phase: 4, delay: 8100 },
-                { phase: 5, delay: 10800 }
-            ];
-
-            stepDelays.forEach(item => {
-                const t = setTimeout(() => {
-                    triggerPhase(item.phase);
-                    if (item.phase === 5) {
-                        isPlayingSequence = false;
-                        document.getElementById('btnPlayAll').disabled = false;
-                    }
-                }, item.delay);
-                sequenceTimers.push(t);
-            });
-        }
-
-        // التحكم اليدوي خطوة بخطوة
-        function nextStepManual() {
-            clearSequenceTimers();
-            const next = currentPhase >= 5 ? 1 : currentPhase + 1;
-            triggerPhase(next);
-        }
-
-        function clearSequenceTimers() {
-            sequenceTimers.forEach(t => clearTimeout(t));
-            sequenceTimers = [];
-            isPlayingSequence = false;
-            document.getElementById('btnPlayAll').disabled = false;
-        }
-
-        // إعادة المعركة للبداية
-        function resetBattle(resetText = true) {
-            clearSequenceTimers();
-            currentPhase = 0;
-            pieces = JSON.parse(JSON.stringify(initialPieces));
-            animeHero.col = 1.5;
-            animeHero.row = 3.5;
-            animeHero.targetCol = 1.5;
-            animeHero.targetRow = 3.5;
-            animeHero.auraRadius = 48;
-            animeHero.shattered = false;
-            animeHero.trapped = false;
-            animeHero.dashTrail = [];
-            gridHighlights = [];
-            laserBeams = [];
-            shockwaves = [];
-            victoryBanner.classList.add('hidden');
-
-            if (resetText) {
-                updateUI(
-                    "\"لا يهم كم تبلغ سرعتك أو حجم طاقتك... بمجرد دخولك الرقعة، أنت تخضع لقوانين الحساب.\"",
-                    "الاستعداد: الرقعة جاهزة",
-                    "9,999,999+",
-                    "12%"
-                );
-            }
-        }
-
-        // رسم رقعة الشطرنج المتوهجة 8×8
-        function drawChessboard() {
-            for (let row = 0; row < 8; row++) {
-                for (let col = 0; col < 8; col++) {
-                    const p1 = boardToScreen(col - 0.5, row - 0.5);
-                    const p2 = boardToScreen(col + 0.5, row - 0.5);
-                    const p3 = boardToScreen(col + 0.5, row + 0.5);
-                    const p4 = boardToScreen(col - 0.5, row + 0.5);
-
-                    const isLight = (row + col) % 2 === 0;
-
-                    ctx.beginPath();
-                    ctx.moveTo(p1.x, p1.y);
-                    ctx.lineTo(p2.x, p2.y);
-                    ctx.lineTo(p3.x, p3.y);
-                    ctx.lineTo(p4.x, p4.y);
-                    ctx.closePath();
-
-                    // تدرج لوني فخم للمربعات (عاجي داكن وأسود بركاني)
-                    ctx.fillStyle = isLight ? 'rgba(39, 39, 42, 0.85)' : 'rgba(12, 12, 15, 0.92)';
-                    ctx.fill();
-
-                    // حدود ذهبية خفيفة لكل مربع
-                    ctx.strokeStyle = isLight ? 'rgba(245, 158, 11, 0.22)' : 'rgba(255, 255, 255, 0.06)';
-                    ctx.lineWidth = 1;
-                    ctx.stroke();
-
-                    // تظليل المربعات التكتيكية النشطة
-                    const hl = gridHighlights.find(h => h.col === col && h.row === row);
-                    if (hl) {
-                        ctx.fillStyle = hl.color;
-                        ctx.fill();
-                        ctx.strokeStyle = '#fbbf24';
-                        ctx.lineWidth = 1.5;
-                        ctx.stroke();
-                    }
-                }
-            }
-        }
-
-        // رسم بطل الأنمي وهالته المشتعلة
-        function drawAnimeHero() {
-            // حركة انسيابية نحو الموقع المستهدف
-            animeHero.col += (animeHero.targetCol - animeHero.col) * 0.12;
-            animeHero.row += (animeHero.targetRow - animeHero.row) * 0.12;
-
-            const pos = boardToScreen(animeHero.col, animeHero.row);
-            const pulse = Math.sin(frameCount * 0.12) * 6;
-
-            // رسم الهالة المشتعلة إذا لم تتحطم
-            if (!animeHero.shattered && animeHero.auraRadius > 0) {
-                const grad = ctx.createRadialGradient(pos.x, pos.y - 18, 5, pos.x, pos.y - 18, animeHero.auraRadius + pulse);
-                grad.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
-                grad.addColorStop(0.35, 'rgba(239, 68, 68, 0.65)');
-                grad.addColorStop(0.7, 'rgba(6, 182, 212, 0.3)');
-                grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-
-                ctx.fillStyle = grad;
-                ctx.beginPath();
-                ctx.arc(pos.x, pos.y - 18, animeHero.auraRadius + pulse, 0, Math.PI * 2);
-                ctx.fill();
-
-                // شرارات طاقة صاعدة حول البطل
-                for (let i = 0; i < 4; i++) {
-                    const angle = (frameCount * 0.08) + (i * Math.PI / 2);
-                    const rx = pos.x + Math.cos(angle) * 24;
-                    const ry = (pos.y - 20) + Math.sin(angle) * 14;
-                    ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#38bdf8';
-                    ctx.beginPath();
-                    ctx.arc(rx, ry, 2.5, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            }
-
-            // رسم ظل البطل على المربع
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-            ctx.beginPath();
-            ctx.ellipse(pos.x, pos.y + 4, 18, 9, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            // رسم مجسم مقاتل الأنمي (وقفة قتالية ديناميكية)
-            ctx.save();
-            ctx.translate(pos.x, pos.y - 14);
-            if (animeHero.shattered) {
-                ctx.rotate(0.45); // انحناء الهزيمة
-                ctx.globalAlpha = 0.65;
-            }
-
-            // عباءة / وشاح طاقة متطاير
-            ctx.fillStyle = animeHero.shattered ? '#52525b' : '#dc2626';
-            ctx.beginPath();
-            ctx.moveTo(-4, -12);
-            ctx.lineTo(-26 - Math.sin(frameCount * 0.2) * 5, -22);
-            ctx.lineTo(-22, -4);
-            ctx.closePath();
-            ctx.fill();
-
-            // الجسم
-            ctx.fillStyle = '#18181b';
-            ctx.strokeStyle = animeHero.shattered ? '#71717a' : '#f87171';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.roundRect(-8, -16, 16, 22, 5);
-            ctx.fill();
-            ctx.stroke();
-
-            // الرأس والشعر الشائك (أسلوب الشونين)
-            ctx.fillStyle = '#fde68a';
-            ctx.beginPath();
-            ctx.arc(0, -24, 7, 0, Math.PI * 2);
-            ctx.fill();
-
-            // شعر شائك متوهج
-            ctx.fillStyle = animeHero.shattered ? '#3f3f46' : '#fef08a';
-            ctx.beginPath();
-            ctx.moveTo(-8, -26);
-            ctx.lineTo(-12, -36);
-            ctx.lineTo(-3, -31);
-            ctx.lineTo(0, -40);
-            ctx.lineTo(4, -31);
-            ctx.lineTo(12, -35);
-            ctx.lineTo(8, -25);
-            ctx.closePath();
-            ctx.fill();
-
-            // عيون متوهجة
-            if (!animeHero.shattered) {
-                ctx.fillStyle = '#06b6d4';
-                ctx.fillRect(1, -25, 4, 2);
-            }
-
-            ctx.restore();
-
-            // علامة فوق الرأس
-            ctx.font = 'bold 11px Cairo, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = animeHero.shattered ? '#a1a1aa' : '#fca5a5';
-            ctx.fillText(animeHero.shattered ? 'مُحاصر (0 KI)' : 'بطل الأنمي', pos.x, pos.y - 56);
-        }
-
-        // رسم قطع الشطرنج الملكية بتأثيرات هندسية
-        function drawChessPieces() {
-            // ترتيب القطع حسب الصف (row) لرسم عمق صحيح
-            const sortedPieces = [...pieces].sort((a, b) => a.row - b.row);
-
-            sortedPieces.forEach(p => {
-                // حركة انسيابية نحو المربع المستهدف
-                p.col += (p.targetCol - p.col) * 0.14;
-                p.row += (p.targetRow - p.row) * 0.14;
-
-                const pos = boardToScreen(p.col, p.row);
-                const hoverY = Math.sin(frameCount * 0.07 + p.col) * 2.5;
-
-                // هالة القاعدة الهندسية تحت القطعة
-                ctx.strokeStyle = p.glow;
-                ctx.lineWidth = p.promoted ? 2.5 : 1.5;
-                ctx.beginPath();
-                ctx.ellipse(pos.x, pos.y + 2, 18, 10, 0, 0, Math.PI * 2);
-                ctx.stroke();
-
-                // ظل القطعة
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-                ctx.beginPath();
-                ctx.ellipse(pos.x, pos.y + 3, 15, 8, 0, 0, Math.PI * 2);
-                ctx.fill();
-
-                // رسم رمز القطعة بتوهج ذهبي/عاجي فخم
-                ctx.save();
-                ctx.font = `900 ${Math.round(pos.tileW * 0.72)}px serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-
-                ctx.shadowColor = p.glow;
-                ctx.shadowBlur = p.promoted ? 22 : 12;
-
-                // تدرج ذهبي للقطعة
-                const pieceGrad = ctx.createLinearGradient(pos.x, pos.y - 35, pos.x, pos.y + 5);
-                pieceGrad.addColorStop(0, '#ffffff');
-                pieceGrad.addColorStop(0.5, '#fde047');
-                pieceGrad.addColorStop(1, '#d97706');
-
-                ctx.fillStyle = pieceGrad;
-                ctx.fillText(p.type, pos.x, pos.y - 16 + hoverY);
-                ctx.restore();
-
-                // اسم القطعة أسفلها
-                ctx.font = 'bold 10px Cairo, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = p.promoted ? '#fde047' : '#d4d4d8';
-                ctx.fillText(p.name, pos.x, pos.y + 16);
-            });
-        }
-
-        // رسم أشعة الليزر والضربات
-        function drawEffects() {
-            // الأشعة
-            for (let i = laserBeams.length - 1; i >= 0; i--) {
-                const b = laserBeams[i];
-                ctx.save();
-                ctx.globalAlpha = b.life;
-                ctx.strokeStyle = b.color;
-                ctx.lineWidth = b.width * b.life;
-                ctx.lineCap = 'round';
-                ctx.shadowColor = b.color;
-                ctx.shadowBlur = 20;
-
-                ctx.beginPath();
-                ctx.moveTo(b.x1, b.y1);
-                ctx.lineTo(b.x2, b.y2);
-                ctx.stroke();
-
-                // قلب الشعاع الأبيض
-                ctx.strokeStyle = b.coreColor;
-                ctx.lineWidth = (b.width * 0.4) * b.life;
-                ctx.stroke();
-                ctx.restore();
-
-                b.life -= 0.025;
-                if (b.life <= 0) laserBeams.splice(i, 1);
-            }
-
-            // موجات الصدمة
-            for (let i = shockwaves.length - 1; i >= 0; i--) {
-                const s = shockwaves[i];
-                ctx.save();
-                ctx.strokeStyle = s.color;
-                ctx.globalAlpha = s.alpha;
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.ellipse(s.x, s.y, s.radius, s.radius * 0.55, 0, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.restore();
-
-                s.radius += 4.5;
-                s.alpha -= 0.03;
-                if (s.alpha <= 0) shockwaves.splice(i, 1);
-            }
-
-            // الجزيئات المتطايرة
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const pt = particles[i];
-                ctx.save();
-                ctx.globalAlpha = pt.life;
-                ctx.fillStyle = pt.color;
-                ctx.shadowColor = pt.color;
-                ctx.shadowBlur = 8;
-                ctx.beginPath();
-                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-
-                pt.x += pt.vx;
-                pt.y += pt.vy;
-                pt.life -= pt.decay;
-                if (pt.life <= 0) particles.splice(i, 1);
-            }
-        }
-
-        // حلقة الرسم الرئيسية (60 FPS)
-        function animate() {
-            frameCount++;
-            const w = canvasWrapper.clientWidth;
-            const h = canvasWrapper.clientHeight;
-
-            ctx.clearRect(0, 0, w, h);
-
-            // إضاءة محيطية خفيفة في الخلفية
-            const bgGlow = ctx.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, w * 0.6);
-            bgGlow.addColorStop(0, 'rgba(245, 158, 11, 0.07)');
-            bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            ctx.fillStyle = bgGlow;
-            ctx.fillRect(0, 0, w, h);
-
-            drawChessboard();
-            drawAnimeHero();
-            drawChessPieces();
-            drawEffects();
-
-            requestAnimationFrame(animate);
-        }
-
-        // بدء التشغيل عند تحميل الصفحة
-        window.onload = function() {
-            resizeCanvas();
-            animate();
-        };
-    </script>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">CLICK / TAP TO RESTART</div>
+<script>
+"use strict";
+
+/* ==================== SETUP ==================== */
+const cvs = document.getElementById('c');
+const ctx = cvs.getContext('2d');
+let W = 0, H = 0, DPR = 1, groundY = 0, SC = 1;
+let stars = [];
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cvs.width  = Math.floor(W * DPR);
+  cvs.height = Math.floor(H * DPR);
+  cvs.style.width  = W + 'px';
+  cvs.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  groundY = H * 0.80;
+  SC = Math.max(0.42, Math.min(W / 980, H / 720));
+  makeStars();
+}
+function makeStars(){
+  stars = [];
+  const n = Math.round(W * H / 14000);
+  for (let i = 0; i < n; i++){
+    stars.push({
+      x: Math.random() * W,
+      y: Math.random() * groundY * 0.92,
+      r: Math.random() * 1.5 + 0.25,
+      a: Math.random() * 0.55 + 0.12,
+      s: Math.random() * 2 + 0.4,
+      p: Math.random() * 6.28
+    });
+  }
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ==================== MATH ==================== */
+const lerp = (a,b,t) => a + (b - a) * t;
+const clamp = (v,a,b) => v < a ? a : v > b ? b : v;
+const easeIn = t => t*t*t;
+const easeOut = t => 1 - Math.pow(1-t, 3);
+const easeInOut = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+const rnd = (a,b) => a + Math.random()*(b-a);
+
+/* ==================== POSES ==================== */
+const POSES = {
+  idle: {
+    head:[6,-160],
+    eF:[24,-112], hF:[38,-94],  eB:[-18,-110], hB:[-4,-88],
+    kF:[24,-44],  fF:[30,-2],   kB:[-20,-44],  fB:[-36,-2]
+  },
+  dash: {
+    head:[16,-152],
+    eF:[34,-124], hF:[48,-104], eB:[-28,-116], hB:[-44,-98],
+    kF:[38,-46],  fF:[50,-2],   kB:[-32,-44],  fB:[-56,-8]
+  },
+  punch: {
+    head:[14,-158],
+    eF:[42,-134], hF:[82,-140], eB:[-16,-114], hB:[-2,-92],
+    kF:[30,-44],  fF:[44,-2],   kB:[-22,-44],  fB:[-40,-4]
+  },
+  guard: {
+    head:[2,-158],
+    eF:[22,-124], hF:[20,-150], eB:[-14,-120], hB:[-8,-146],
+    kF:[18,-44],  fF:[24,-2],   kB:[-18,-44],  fB:[-32,-2]
+  },
+  charge: {
+    head:[0,-158],
+    eF:[22,-108], hF:[44,-86],  eB:[-14,-108], hB:[28,-86],
+    kF:[28,-44],  fF:[36,-2],   kB:[-28,-44],  fB:[-46,-4]
+  },
+  hurt: {
+    head:[-16,-152],
+    eF:[10,-138], hF:[16,-168], eB:[-30,-130], hB:[-44,-156],
+    kF:[20,-44],  fF:[22,-2],   kB:[-32,-44],  fB:[-50,-8]
+  },
+  victor: {
+    head:[4,-162],
+    eF:[30,-140], hF:[26,-174], eB:[-20,-118], hB:[-10,-96],
+    kF:[16,-44],  fF:[20,-2],   kB:[-16,-44],  fB:[-30,-2]
+  },
+  down: {
+    head:[-8,-150],
+    eF:[16,-130], hF:[26,-156], eB:[-24,-124], hB:[-38,-142],
+    kF:[18,-44],  fF:[26,-2],   kB:[-24,-44],  fB:[-40,-6]
+  }
+};
+
+/* ==================== FIGHTERS ==================== */
+const A = { x:0, y:0, dir:1,  color:'#38d2ff', glow:'#a6efff', trail:[] };
+const B = { x:0, y:0, dir:-1, color:'#ff3d6e', glow:'#ff9fb6', trail:[] };
+
+/* ==================== STATE ==================== */
+let T = 0, prevT = 0, last = performance.now();
+const LOOP = 14.8;
+let particles = [], rings = [], texts = [];
+let flashAmt = 0, shakeAmt = 0, shakeX = 0, shakeY = 0;
+let auraA = 0.35, auraB = 0.35, poseA = 'idle', poseB = 'idle';
+let ballA = 0, ballB = 0, beamA = 0, beamB = 0, clashR = 0, rotB = 0;
+let fired = {};
+
+function resetScene(){
+  particles.length = 0; rings.length = 0; texts.length = 0;
+  fired = {}; flashAmt = 0; shakeAmt = 0;
+  A.trail.length = 0; B.trail.length = 0;
+}
+document.addEventListener('pointerdown', () => { T = 0; prevT = -1; resetScene(); });
+
+/* ==================== HELPERS ==================== */
+function once(id, cond){
+  if (cond && !fired[id]) { fired[id] = true; return true; }
+  return false;
+}
+function spawn(x, y, vx, vy, life, size, color, type){
+  if (particles.length > 520) return;
+  particles.push({ x, y, vx, vy, life, max:life, size, color, type:type||'spark' });
+}
+function addRing(x, y, r0, r1, color, width, life){
+  rings.push({ x, y, r:r0, r0, r1, color, width, life, max:life });
+}
+function addText(str, x, y, size, color, rot, life){
+  texts.push({ str, x, y, size, color, rot:rot||0, t:0, life:life||0.95 });
+}
+
+/* ==================== UPDATE ==================== */
+function update(dt){
+  const cx = W/2, gy = groundY, sep = 105 * SC;
+  const p = T;
+
+  A.y = gy; B.y = gy; A.dir = 1; B.dir = -1;
+  auraA = 0.35; auraB = 0.35; poseA = 'idle'; poseB = 'idle';
+  ballA = 0; ballB = 0; beamA = 0; beamB = 0; clashR = 0; rotB = 0;
+
+  /* ---- TIMELINE ---- */
+  if (p < 1.3){
+    const k = p / 1.3;
+    A.x = W*0.22; B.x = W*0.78;
+    auraA = 0.3 + k*0.6; auraB = auraA;
+  }
+  else if (p < 2.0){
+    const k = easeIn((p - 1.3) / 0.7);
+    A.x = lerp(W*0.22, cx - sep, k);
+    B.x = lerp(W*0.78, cx + sep, k);
+    poseA = 'dash'; poseB = 'dash';
+    auraA = 1.5; auraB = 1.5;
+    if (Math.random() < 0.75){
+      spawn(A.x - A.dir*rnd(20,90)*SC, gy - rnd(20,170)*SC, -rnd(6,16)*SC*30, 0, 0.22, rnd(1,2.4), A.color, 'speed');
+      spawn(B.x - B.dir*rnd(20,90)*SC, gy - rnd(20,170)*SC,  rnd(6,16)*SC*30, 0, 0.22, rnd(1,2.4), B.color, 'speed');
+    }
+  }
+  else if (p < 2.45){
+    A.x = cx - sep; B.x = cx + sep;
+    poseA = 'punch'; poseB = 'punch';
+    auraA = 2.0; auraB = 2.0;
+    if (once('clash', true)){
+      flashAmt = 1.05; shakeAmt = 36;
+      addRing(cx, gy - 118*SC, 10, H*1.5, '#ffffff', 7, 0.55);
+      addRing(cx, gy - 118*SC, 10, H*0.9, A.color, 4, 0.7);
+      addText('ドン!!', cx, gy - 280*SC, 78*SC, '#ffffff', -0.12, 1.0);
+      for (let i = 0; i < 60; i++){
+        const a = Math.random()*6.283, sp = rnd(200,900)*SC;
+        spawn(cx, gy-118*SC, Math.cos(a)*sp, Math.sin(a)*sp,
+              rnd(0.35,0.9), rnd(1.5,4), i%2 ? '#fff' : (i%3 ? A.color : B.color));
+      }
+    }
+  }
+  else if (p < 3.4){
+    const k = easeOut((p - 2.45) / 0.95);
+    A.x = lerp(cx - sep, W*0.24, k);
+    B.x = lerp(cx + sep, W*0.76, k);
+    poseA = 'hurt'; poseB = 'hurt';
+    auraA = 0.9; auraB = 0.9;
+    if (Math.random() < 0.5){
+      spawn(A.x + rnd(-20,20)*SC, gy - 4, rnd(-30,30)*SC, -rnd(20,70)*SC, 0.5, rnd(2,5), '#7a8ba8', 'dust');
+      spawn(B.x + rnd(-20,20)*SC, gy - 4, rnd(-30,30)*SC, -rnd(20,70)*SC, 0.5, rnd(2,5), '#7a8ba8', 'dust');
+    }
+  }
+  else if (p < 4.9){
+    A.x = W*0.24; B.x = W*0.76;
+    const k = easeInOut((p - 3.4) / 1.5);
+    poseA = 'charge'; ballA = k; auraA = 1.3 + k*1.4;
+    poseB = 'guard';  auraB = 1.0;
+    const hx = A.x + 46*SC, hy = gy - 86*SC;
+    for (let i = 0; i < 3; i++){
+      const a = Math.random()*6.283, d = rnd(70,190)*SC;
+      spawn(hx + Math.cos(a)*d, hy + Math.sin(a)*d, -Math.cos(a)*d*2.4, -Math.sin(a)*d*2.4, 0.45, rnd(1.2,3), A.color, 'converge');
+    }
+  }
+  else if (p < 6.1){
+    A.x = W*0.24; poseA = 'charge'; auraA = 2.4;
+    ballA = Math.max(0, 1 - (p - 4.9) / 0.4);
+    beamA = Math.min(1, (p - 4.9) / 0.3);
+    if (p > 5.85) beamA = Math.max(0, 1 - (p - 5.85) / 0.25);
+
+    if (p < 5.35){ B.x = W*0.76; poseB = 'guard'; }
+    else {
+      const k = (p - 5.35) / 0.75;
+      B.x = lerp(W*0.76, W*0.70, easeOut(k));
+      B.y = gy - Math.sin(clamp(k,0,1) * Math.PI) * H * 0.32;
+      poseB = 'dash';
+    }
+    auraB = 1.1;
+
+    if (once('fire', true)){
+      shakeAmt = Math.max(shakeAmt, 22); flashAmt = Math.max(flashAmt, 0.45);
+      addText('カァァァ!!', A.x + 190*SC, gy - 300*SC, 54*SC, A.color, -0.08, 0.9);
+    }
+    if (once('dodge', p >= 5.35)){
+      addText('ヒュン', B.x, B.y - 250*SC, 44*SC, B.color, 0.1, 0.7);
+    }
+  }
+  else if (p < 7.8){
+    const wob = Math.sin(p * 42);
+    A.x = cx - sep*0.55 + wob*11*SC;
+    B.x = cx + sep*0.55 - wob*11*SC;
+    poseA = Math.sin(p*30) > 0 ? 'punch' : 'guard';
+    poseB = Math.sin(p*30 + 1.7) > 0 ? 'punch' : 'guard';
+    auraA = 1.6; auraB = 1.6;
+    shakeAmt = Math.max(shakeAmt, 7);
+
+    if (Math.random() < 0.85){
+      const ix = cx + rnd(-45,45)*SC, iy = gy - 120*SC + rnd(-80,80)*SC;
+      for (let i = 0; i < 5; i++){
+        const a = Math.random()*6.283, sp = rnd(120,520)*SC;
+        spawn(ix, iy, Math.cos(a)*sp, Math.sin(a)*sp, rnd(0.15,0.35), rnd(1.5,3.5), i%2 ? '#ffffff' : '#ffe066');
+      }
+    }
+    if (once('rush', true)) addText('バキバキバキッ', cx, gy - 330*SC, 50*SC, '#ffe066', 0.05, 1.1);
+    if (once('rush2', p >= 7.0)) addText('ドドドド', cx + 60*SC, gy - 220*SC, 42*SC, '#ffffff', -0.15, 0.8);
+  }
+  else if (p < 8.4){
+    const k = easeOut((p - 7.8) / 0.6);
+    A.x = lerp(cx - sep*0.55, W*0.24, k);
+    B.x = lerp(cx + sep*0.55, W*0.76, k);
+    const arc = Math.sin(clamp(k,0,1) * Math.PI) * H * 0.16;
+    A.y = gy - arc; B.y = gy - arc;
+    poseA = 'dash'; poseB = 'dash';
+  }
+  else if (p < 9.7){
+    const k = easeInOut((p - 8.4) / 1.3);
+    A.x = W*0.24; B.x = W*0.76;
+    poseA = 'charge'; poseB = 'charge';
+    ballA = k; ballB = k;
+    auraA = 1.5 + k*1.6; auraB = 1.5 + k*1.6;
+    const hxA = A.x + 46*SC, hxB = B.x - 46*SC, hy = gy - 86*SC;
+    for (let i = 0; i < 3; i++){
+      const a = Math.random()*6.283, d = rnd(80,220)*SC;
+      spawn(hxA + Math.cos(a)*d, hy + Math.sin(a)*d, -Math.cos(a)*d*2.4, -Math.sin(a)*d*2.4, 0.4, rnd(1.2,3), A.color, 'converge');
+      spawn(hxB + Math.cos(a)*d, hy + Math.sin(a)*d, -Math.cos(a)*d*2.4, -Math.sin(a)*d*2.4, 0.4, rnd(1.2,3), B.color, 'converge');
+    }
+  }
+  else if (p < 10.6){
+    A.x = W*0.24; B.x = W*0.76;
+    poseA = 'charge'; poseB = 'charge';
+    const k = Math.min(1, (p - 9.7) / 0.35);
+    beamA = k; beamB = k; ballA = 1; ballB = 1;
+    clashR = (p - 9.7) * 150 * SC;
+    auraA = 2.6; auraB = 2.6;
+    shakeAmt = Math.max(shakeAmt, 14 + Math.sin(p*50)*5);
+
+    if (once('beamclash', true)){
+      flashAmt = 0.9; shakeAmt = 32;
+      addText('ゴォォォ!!', cx, gy - 340*SC, 64*SC, '#ffffff', 0.06, 1.0);
+      addRing(cx, gy - 86*SC, 10, H*1.2, '#ffffff', 6, 0.5);
+    }
+    for (let i = 0; i < 4; i++){
+      const a = Math.random()*6.283, sp = rnd(200,700)*SC;
+      spawn(cx + Math.cos(a)*clashR*0.6, gy-86*SC + Math.sin(a)*clashR*0.6,
+            Math.cos(a)*sp, Math.sin(a)*sp, rnd(0.2,0.5), rnd(1.5,4),
+            i%2 ? '#ffffff' : '#ffe066');
+    }
+  }
+  else if (p < 11.4){
+    const k = clamp((p - 10.6) / 0.8, 0, 1);
+    A.x = W*0.24; poseA = 'charge'; auraA = 3.2;
+    beamA = 1; beamB = Math.max(0, 1 - k*2.5);
+    B.x = lerp(W*0.76, W*0.96, easeOut(k));
+    poseB = 'hurt'; auraB = 0.6;
+    clashR = (p - 9.7) * 150 * SC;
+    shakeAmt = Math.max(shakeAmt, 26);
+
+    if (once('finish', true)){
+      flashAmt = 1.6; shakeAmt = 44;
+      addRing(cx, gy - 86*SC, 20, H*2.0, '#ffffff', 10, 0.75);
+      addRing(cx, gy - 86*SC, 20, H*1.4, A.color, 6, 0.9);
+      addText('ドドド!!', cx, gy - 300*SC, 72*SC, '#ffffff', -0.1, 1.0);
+      for (let i = 0; i < 90; i++){
+        const a = Math.random()*6.283, sp = rnd(300,1400)*SC;
+        spawn(cx, gy-86*SC, Math.cos(a)*sp, Math.sin(a)*sp, rnd(0.4,1.1), rnd(2,5),
+              i%3===0 ? '#ffffff' : (i%3===1 ? A.color : '#ffe066'));
+      }
+    }
+  }
+  else if (p < 13.4){
+    const k = clamp((p - 11.4) / 2.0, 0, 1);
+    A.x = W*0.33; poseA = 'victor'; auraA = 1.3 * (1 - k*0.55);
+    B.x = W*0.66; B.y = gy; poseB = 'down';
+    rotB = 1.45 * easeOut(clamp(k*2.2, 0, 1));
+    auraB = 0.15;
+
+    if (once('ko', true)){
+      addText('K.O.', cx, gy - 300*SC, 110*SC, '#ffd23f', -0.05, 1.8);
+      addRing(W*0.66, gy, 10, H*0.7, '#ff9fb6', 4, 0.9);
+      for (let i = 0; i < 40; i++){
+        const a = Math.random()*6.283, sp = rnd(80,420)*SC;
+        spawn(W*0.66, gy-10, Math.cos(a)*sp, Math.sin(a)*sp, rnd(0.4,1.0), rnd(2,5), '#8fa2bd', 'dust');
+      }
+    }
+    if (Math.random() < 0.25 && k > 0.4){
+      spawn(A.x + rnd(-30,30)*SC, gy - rnd(0,150)*SC, rnd(-20,20)*SC, -rnd(30,80)*SC, 0.8, rnd(1,2.6), A.color, 'aura');
+    }
+  }
+
+  /* ---- AURA EMISSION ---- */
+  emitAura(A, auraA, dt);
+  emitAura(B, auraB, dt);
+
+  /* ---- PARTICLES ---- */
+  for (let i = particles.length - 1; i >= 0; i--){
+    const o = particles[i];
+    o.x += o.vx * dt;
+    o.y += o.vy * dt;
+    if (o.type === 'spark' || o.type === 'dust') o.vy += 900 * dt * (o.type==='dust'?0.35:1);
+    else o.vy -= 30 * dt;
+    o.vx *= (1 - 2.2*dt);
+    o.vy *= (1 - 1.4*dt);
+    o.life -= dt;
+    if (o.life <= 0) particles.splice(i, 1);
+  }
+
+  /* ---- RINGS ---- */
+  for (let i = rings.length - 1; i >= 0; i--){
+    const r = rings[i];
+    r.life -= dt;
+    const k = 1 - r.life / r.max;
+    r.r = lerp(r.r0, r.r1, easeOut(k));
+    if (r.life <= 0) rings.splice(i, 1);
+  }
+
+  /* ---- TEXTS ---- */
+  for (let i = texts.length - 1; i >= 0; i--){
+    const t = texts[i];
+    t.t += dt;
+    if (t.t >= t.life) texts.splice(i, 1);
+  }
+
+  /* ---- DECAY ---- */
+  flashAmt = Math.max(0, flashAmt - dt * 2.4);
+  shakeAmt *= Math.pow(0.0015, dt);
+  shakeX = (Math.random() - 0.5) * shakeAmt;
+  shakeY = (Math.random() - 0.5) * shakeAmt;
+
+  /* ---- TRAILS ---- */
+  pushTrail(A, poseA); pushTrail(B, poseB);
+}
+
+function emitAura(f, amount, dt){
+  if (amount <= 0.05) return;
+  const n = Math.round(amount * 3);
+  for (let i = 0; i < n; i++){
+    if (Math.random() > 0.85) continue;
+    const x = f.x + rnd(-42, 42) * SC;
+    const y = f.y - rnd(0, 170) * SC;
+    spawn(x, y, rnd(-18,18)*SC, -rnd(60, 220) * SC * (0.5 + amount*0.5),
+          rnd(0.25, 0.7), rnd(1.2, 3.2), Math.random() < 0.5 ? f.color : f.glow, 'aura');
+  }
+}
+
+function pushTrail(f, pose){
+  f.trail.push({ x: f.x, y: f.y, pose, rot: f === B ? rotB : 0, life: 0.22 });
+  if (f.trail.length > 7) f.trail.shift();
+  for (let i = f.trail.length - 1; i >= 0; i--){
+    f.trail[i].life -= 0.016;
+    if (f.trail[i].life <= 0) f.trail.splice(i, 1);
+  }
+}
+
+/* ==================== DRAW: FIGHTER ==================== */
+function drawFigure(f, poseName, opts){
+  opts = opts || {};
+  const alpha = opts.alpha !== undefined ? opts.alpha : 1;
+  const scale = opts.scale || SC;
+  const bodyCol = opts.body || '#070a12';
+  const glowCol = opts.glow || f.color;
+  const blur = opts.blur !== undefined ? opts.blur : 26;
+  const rot = opts.rot || 0;
+  const P = POSES[poseName] || POSES.idle;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(f.x, f.y);
+  if (rot) ctx.rotate(rot);
+  ctx.scale(f.dir * scale, scale);
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  function shape(col){
+    // back leg
+    ctx.strokeStyle = col; ctx.lineWidth = 15;
+    ctx.beginPath(); ctx.moveTo(-5,-80);
+    ctx.lineTo(P.kB[0], P.kB[1]); ctx.lineTo(P.fB[0], P.fB[1]); ctx.stroke();
+    // back arm
+    ctx.lineWidth = 12;
+    ctx.beginPath(); ctx.moveTo(-4,-132);
+    ctx.lineTo(P.eB[0], P.eB[1]); ctx.lineTo(P.hB[0], P.hB[1]); ctx.stroke();
+    // torso
+    ctx.lineWidth = 32;
+    ctx.beginPath(); ctx.moveTo(0,-80); ctx.lineTo(2,-134); ctx.stroke();
+    // front leg
+    ctx.lineWidth = 16;
+    ctx.beginPath(); ctx.moveTo(4,-80);
+    ctx.lineTo(P.kF[0], P.kF[1]); ctx.lineTo(P.fF[0], P.fF[1]); ctx.stroke();
+    // front arm
+    ctx.lineWidth = 13;
+    ctx.beginPath(); ctx.moveTo(2,-132);
+    ctx.lineTo(P.eF[0], P.eF[1]); ctx.lineTo(P.hF[0], P.hF[1]); ctx.stroke();
+    // head
+    ctx.beginPath(); ctx.arc(P.head[0], P.head[1], 19, 0, 6.2832);
+    ctx.fillStyle = col; ctx.fill();
+    // hair spikes
+    ctx.beginPath();
+    ctx.moveTo(P.head[0]-13, P.head[1]-9);
+    ctx.lineTo(P.head[0]-30, P.head[1]-30);
+    ctx.lineTo(P.head[0]-4,  P.head[1]-19);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(P.head[0]+2,  P.head[1]-16);
+    ctx.lineTo(P.head[0]+14, P.head[1]-40);
+    ctx.lineTo(P.head[0]+15, P.head[1]-13);
+    ctx.closePath(); ctx.fill();
+    // scarf / cape
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(0,-136);
+    ctx.quadraticCurveTo(-44,-128, -66,-96);
+    ctx.stroke();
+  }
+
+  // glow pass
+  ctx.shadowColor = glowCol;
+  ctx.shadowBlur = blur;
+  shape(glowCol);
+  // solid pass
+  ctx.shadowBlur = 0;
+  shape(bodyCol);
+
+  ctx.restore();
+}
+
+/* ==================== DRAW: BEAM ==================== */
+function drawBeam(x, y, ang, len, w, c1, c2){
+  if (len <= 2) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.globalCompositeOperation = 'lighter';
+
+  const grd = ctx.createLinearGradient(0, 0, len, 0);
+  grd.addColorStop(0, c1);
+  grd.addColorStop(0.65, c2);
+  grd.addColorStop(1, '#ffffff');
+  ctx.fillStyle = grd;
+  ctx.shadowColor = c1;
+  ctx.shadowBlur = 46;
+
+  ctx.beginPath();
+  ctx.moveTo(0, -w);
+  ctx.quadraticCurveTo(len*0.5, -w*1.3, len, -w*0.55);
+  ctx.lineTo(len, w*0.55);
+  ctx.quadraticCurveTo(len*0.5, w*1.3, 0, w);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.beginPath();
+  ctx.moveTo(0, -w*0.33);
+  ctx.quadraticCurveTo(len*0.5, -w*0.44, len, -w*0.17);
+  ctx.lineTo(len, w*0.17);
+  ctx.quadraticCurveTo(len*0.5, w*0.44, 0, w*0.33);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/* ==================== DRAW: ENERGY BALL ==================== */
+function drawBall(x, y, r, c1, c2){
+  if (r <= 0.5) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.3, c2);
+  g.addColorStop(0.7, c1);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+
+/* ==================== DRAW: BACKGROUND ==================== */
+function drawBG(t){
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#04060e');
+  g.addColorStop(0.5, '#0a1020');
+  g.addColorStop(1, '#02040a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // moon halo
+  const mg = ctx.createRadialGradient(W*0.5, H*0.42, 0, W*0.5, H*0.42, H*0.62);
+  mg.addColorStop(0, 'rgba(64,116,196,0.20)');
+  mg.addColorStop(0.5, 'rgba(48,84,150,0.07)');
+  mg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = mg;
+  ctx.fillRect(0, 0, W, H);
+
+  // stars
+  for (let i = 0; i < stars.length; i++){
+    const s = stars[i];
+    const tw = 0.5 + 0.5 * Math.sin(t * s.s + s.p);
+    ctx.globalAlpha = s.a * (0.35 + tw * 0.65);
+    ctx.fillStyle = '#cfe6ff';
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // ground
+  const gg = ctx.createLinearGradient(0, groundY, 0, H);
+  gg.addColorStop(0, '#0a1220');
+  gg.addColorStop(1, '#02040a');
+  ctx.fillStyle = gg;
+  ctx.fillRect(0, groundY, W, H - groundY);
+
+  // horizon glow
+  const hg = ctx.createLinearGradient(0, groundY - 90, 0, groundY + 20);
+  hg.addColorStop(0, 'rgba(0,0,0,0)');
+  hg.addColorStop(0.7, 'rgba(70,140,220,0.18)');
+  hg.addColorStop(1, 'rgba(120,200,255,0.30)');
+  ctx.fillStyle = hg;
+  ctx.fillRect(0, groundY - 90, W, 110);
+
+  // ground line
+  ctx.strokeStyle = 'rgba(140,210,255,0.55)';
+  ctx.lineWidth = 2;
+  ctx.shadowColor = '#6ec8ff';
+  ctx.shadowBlur = 22;
+  ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // perspective lines
+  ctx.strokeStyle = 'rgba(60,110,170,0.10)';
+  ctx.lineWidth = 1;
+  for (let i = -8; i <= 8; i++){
+    ctx.beginPath();
+    ctx.moveTo(W*0.5 + i*W*0.045, groundY);
+    ctx.lineTo(W*0.5 + i*W*0.32, H);
+    ctx.stroke();
+  }
+}
+
+/* ==================== RENDER ==================== */
+function render(){
+  const t = T;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  drawBG(t);
+
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+
+  /* --- rings --- */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const r of rings){
+    const a = r.life / r.max;
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = r.color;
+    ctx.lineWidth = r.width * a;
+    ctx.shadowColor = r.color;
+    ctx.shadowBlur = 30;
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 6.2832); ctx.stroke();
+  }
+  ctx.restore();
+
+  /* --- beams --- */
+  const gy = groundY;
+  const hy = gy - 86 * SC;
+  const handA = A.x + 46 * SC;
+  const handB = B.x - 46 * SC;
+
+  if (beamA > 0.01){
+    const len = (B.x - A.x - 30*SC) * Math.min(1, beamA * 1.35) + 40*SC;
+    drawBeam(handA, hy, 0, Math.max(len, 10), 26*SC*(0.85+Math.random()*0.3), A.color, '#d8f6ff');
+  }
+  if (beamB > 0.01){
+    const len = (B.x - A.x - 30*SC) * Math.min(1, beamB * 1.35) + 40*SC;
+    drawBeam(handB, hy, Math.PI, Math.max(len, 10), 26*SC*(0.85+Math.random()*0.3), B.color, '#ffd6e0');
+  }
+
+  /* --- clash sphere --- */
+  if (clashR > 1){
+    const cx = W/2;
+    drawBall(cx, hy, clashR, '#7fd8ff', '#ffffff');
+    drawBall(cx, hy, clashR*0.55, '#ff5c86', '#ffffff');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.55;
+    const n = 10;
+    for (let i = 0; i < n; i++){
+      const a = (i / n) * 6.2832 + t * 3;
+      const r1 = clashR * 0.9, r2 = clashR * (1.6 + Math.sin(t*20 + i)*0.35);
+      ctx.strokeStyle = i % 2 ? '#9fe8ff' : '#ff9ab5';
+      ctx.lineWidth = 3 * SC;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a)*r1, hy + Math.sin(a)*r1);
+      ctx.lineTo(cx + Math.cos(a)*r2, hy + Math.sin(a)*r2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* --- afterimages --- */
+  drawTrail(A, poseA);
+  drawTrail(B, poseB);
+
+  /* --- fighters --- */
+  drawFigure(A, poseA, { glow: A.color, blur: 26 + auraA * 18 });
+  drawFigure(B, poseB, { glow: B.color, blur: 26 + auraB * 18, rot: rotB });
+
+  /* --- energy balls --- */
+  if (ballA > 0.01) drawBall(handA, hy, 46*SC*ballA, A.color, '#e8fbff');
+  if (ballB > 0.01) drawBall(handB, hy, 46*SC*ballB, B.color, '#ffe8ee');
+
+  /* --- particles --- */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const o of particles){
+    const a = clamp(o.life / o.max, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = o.color;
+    if (o.type === 'speed'){
+      ctx.strokeStyle = o.color;
+      ctx.lineWidth = o.size;
+      ctx.beginPath();
+      ctx.moveTo(o.x, o.y);
+      ctx.lineTo(o.x - o.vx * 0.012, o.y - o.vy * 0.012);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, o.size * (0.4 + a*0.9), 0, 6.2832);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  /* --- texts --- */
+  for (const tx of texts){
+    const k = tx.t / tx.life;
+    let s;
+    if (k < 0.18) s = (k / 0.18) * 1.15;
+    else s = 1.15 - (k - 0.18) * 0.35;
+    const alpha = k > 0.72 ? 1 - (k - 0.72) / 0.28 : 1;
+
+    ctx.save();
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.translate(tx.x, tx.y);
+    ctx.rotate(tx.rot);
+    ctx.scale(s, s);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 ' + tx.size + 'px "Arial Black","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';
+    ctx.lineWidth = tx.size * 0.16;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#000814';
+    ctx.strokeText(tx.str, 0, 0);
+    ctx.shadowColor = tx.color;
+    ctx.shadowBlur = 28;
+    ctx.fillStyle = tx.color;
+    ctx.fillText(tx.str, 0, 0);
+    ctx.restore();
+  }
+
+  ctx.restore(); // shake
+
+  /* --- flash --- */
+  if (flashAmt > 0.004){
+    ctx.fillStyle = 'rgba(255,255,255,' + clamp(flashAmt, 0, 1) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  /* --- vignette --- */
+  const vg = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.32, W/2, H/2, Math.max(W,H)*0.78);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,0.72)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+
+  /* --- end fade --- */
+  if (T > 13.9){
+    const k = clamp((T - 13.9) / 0.9, 0, 1);
+    ctx.fillStyle = 'rgba(3,5,11,' + k + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (T < 0.45){
+    const k = 1 - T / 0.45;
+    ctx.fillStyle = 'rgba(3,5,11,' + k + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+function drawTrail(f, pose){
+  const spd = f.trail.length > 1
+    ? Math.abs(f.trail[f.trail.length-1].x - f.trail[0].x)
+    : 0;
+  if (spd < 3) return;
+  for (let i = 0; i < f.trail.length; i++){
+    const g = f.trail[i];
+    const a = (i / f.trail.length) * 0.42;
+    if (a < 0.02) continue;
+    const ghost = { x: g.x, y: g.y, dir: f.dir };
+    drawFigure(ghost, g.pose, {
+      alpha: a,
+      body: f.color,
+      glow: f.color,
+      blur: 14,
+      rot: g.rot
+    });
+  }
+}
+
+/* ==================== LOOP ==================== */
+function frame(now){
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  T += dt;
+  if (T >= LOOP){ T -= LOOP; resetScene(); }
+  update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>
